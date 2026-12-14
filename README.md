@@ -1,0 +1,128 @@
+# Photo Mode for Longshot
+
+A console-style Photo Mode for **Longshot**, the native PC recompilation of *The Legend of Zelda: Ocarina of Time*
+(Nintendo Switch 2). Freeze the moment, frame it with a free camera, shape it like a real camera, and save it.
+
+<p align="center">
+  <img src="docs/images/photo-link-navi.jpg" width="24%" alt="Link and Navi in Hyrule Field">
+  <img src="docs/images/photo-epona-death-mountain.jpg" width="24%" alt="Link on Epona before Death Mountain">
+  <img src="docs/images/photo-epona-bw.jpg" width="24%" alt="Link riding Epona, in black and white">
+  <img src="docs/images/photo-death-mountain-night.jpg" width="24%" alt="Death Mountain at night">
+</p>
+
+**[⬇ Download the latest release](../../releases/latest)** · Press **L3 + R3** in game · **A controller is required**
+
+> **For Longshot only.** This mod needs Longshot. It does not work on the Switch, in an emulator or with other ports.
+
+## What it does
+
+![The Photo Mode panel, Camera tab](docs/images/menu-camera-bridge.jpg)
+
+| Tab | Settings |
+|---|---|
+| **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only) |
+| **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22) |
+| **Film** | 15 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration |
+| **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide |
+
+- **15 film looks**, after the most loved film stocks and grades: Portrait 400, Chrome 64, Velvet 50, Reportage,
+  Tungsten 800 (with halation), Gold 200, Superia 400, Ektar 100, Bleach Bypass, Teal & Orange, Three-Strip,
+  Tri-X 400, Pan 50, Instant, and **Satie**, a Paris-around-1900 glass-plate portrait.
+- **Look at Camera** turns everyone nearby to look into the lens, gently. *Head & Eyes* turns their heads as far as a
+  neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways glance.
+- **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,
+  so small corrections are precise and never jerky.
+- **Exact aspect ratios and borders**: Fine White, Gallery Black, Instant Film, Gold Line, Cinema Film.
+- **Your settings are remembered**, even after you close the game.
+- The on-screen prompts show **your own controller's buttons** (PlayStation, Xbox or Nintendo).
+
+The film look, vignette and border are in the photo. The menu, the prompts, the focus point and the composition guide
+never are.
+
+![The Film tab](docs/images/menu-film-forest.jpg)
+
+## Install
+
+1. Download `Photo-Mode-for-Longshot-<version>.zip` from the **[latest release](../../releases/latest)** and unzip it.
+2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-longshot-<version>.lsmod`.
+   Longshot asks for the mod's permissions (camera, input, HUD, screen effects, screenshots, characters' poses,
+   storage for your settings).
+3. In game, press **L3 + R3** together (both sticks in).
+
+### Photo Developer (optional, Windows)
+
+A Longshot mod cannot crop or write files itself, so photos are saved at the screen's size with the black bars of
+the frame you chose. **Photo Developer** is a small PowerShell script that fixes that: within a second of each photo,
+it crops it to **exactly** your aspect ratio (4:5 on a 1080p screen is 864 × 1080) and saves it as
+`Longshot_<time>.png`, in a **Longshot Photo Mode** folder in your Pictures.
+
+- Double-click `Install Photo Developer.bat` in the `Photo Developer` folder. No administrator rights; it starts
+  hidden with Windows. If SmartScreen warns you, choose *More info → Run anyway*. The scripts are plain text in
+  [`tools/`](tools): read exactly what they do.
+- To remove it, double-click `Uninstall Photo Developer.bat`. Your photos are kept.
+
+Photos are saved to `%APPDATA%\Longshot\screenshots\photomode\longshot\`.
+
+## Controls
+
+| Action | Controller (Switch layout) |
+|---|---|
+| Open / close Photo Mode | L3 + R3 |
+| Move | Left stick |
+| Look | Right stick |
+| Down / Up | ZL / ZR |
+| Previous / next tab | L / R |
+| Choose a setting | D-pad up / down |
+| Change it | D-pad left / right |
+| Take photo | A |
+| Hide / show menu | X |
+| Reset setting (hold: reset all) | Y |
+| Exit | B |
+
+The buttons sit in the same places on PlayStation and Xbox controllers. The open button can be changed on the mod's
+page (F1 → Mods → Photo Mode).
+
+## Gallery
+
+<p align="center">
+  <img src="docs/images/photo-navi-bw.jpg" width="24%" alt="Link and Navi in the grass, in black and white">
+  <img src="docs/images/photo-run-bw.jpg" width="24%" alt="Link running, in black and white">
+  <img src="docs/images/photo-ranch-hand.jpg" width="24%" alt="A ranch hand resting in the barn">
+  <img src="docs/images/photo-barn.jpg" width="24%" alt="Inside the barn">
+</p>
+
+![Epona on the path, Camera tab](docs/images/menu-camera-epona.jpg)
+
+## Notes
+
+- Controller only: mouse and keyboard are not supported.
+- Opening a door or a warp closes Photo Mode.
+- Depth of field uses a preview feature of Longshot's mod API: with some upscaler or HDR settings it may not run
+  (the mod tells you when).
+- Look at Camera turns heads and eyes only: what characters are doing, and their faces, are the game's own. A few
+  characters have no eyes the mod can turn.
+- Tested on Windows 11 with an RTX 3060, in SDR. HDR output has not been tested.
+
+## Building from source
+
+With Longshot installed, from this folder:
+
+```
+Longshot.exe mod types      # the API's types, for the editor and the checks
+Longshot.exe mod shaders    # effects/*.glsl to .spv
+Longshot.exe mod test       # the tests, over a fake game
+Longshot.exe mod check      # manifest, TypeScript, lint, permissions
+Longshot.exe mod pack --out photo-mode-longshot.lsmod
+```
+
+## Made with AI
+
+The code, shaders and scripts were written by **Claude** (an AI by Anthropic) working with me. I designed it,
+directed every change and tested it in the game. The source is all here, so you know exactly what you are installing.
+
+## License
+
+[GPL-3.0-or-later](LICENSE).
+
+This is a fan-made mod, not affiliated with or endorsed by Nintendo. *The Legend of Zelda* and *Ocarina of Time* are
+trademarks of Nintendo. The screenshots are of the game, taken with this mod.

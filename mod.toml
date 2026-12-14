@@ -1,0 +1,23 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "photomode/longshot"
+name = "Photo Mode"
+version = "1.12.2"
+description = "A console-style Photo Mode. Press L3 + R3 together on a controller to freeze the moment, frame it with a free camera, shape it with focal length, depth of field, film looks and frames, then save it."
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+permissions = ["state.read", "input.read", "input.write", "camera.write", "ui.hud", "gfx.capture", "gfx.shader", "actors.read", "actors.pose", "storage"]
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "photo_mode"
+type = "keybind"
+label = "Open Photo Mode"
+help = "Opens and closes Photo Mode: press both sticks in together (L3 + R3). Photo Mode is played with a controller."
+default = { pad = "LS+RS" }
+store = "options"
+
+# ---- keyboard keys inside Photo Mode (only taken while it is open) ----
