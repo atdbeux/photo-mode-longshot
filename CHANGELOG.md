@@ -2,6 +2,10 @@
 
 ## 1.14.0
 
+- **Tilt-Shift** (Lens tab): a sharp band across the picture, blurred above and below, for the miniature look. Sharp
+  Band moves it up or down; Tilt-Shift Blur sets how strong the blur is.
+- **Resolution** (Frame tab): photos at 2×, 3× or 4× the screen's size, taken in tiles with time frozen (a few
+  seconds). Photo Developer joins the tiles; run `Install Photo Developer.bat` again to update it.
 - **Cutscenes**: Photo Mode opens in them, with the game's HUD and text boxes hidden. The game cannot hold a cutscene
   still, so it keeps playing (Time shows Animated, with a short notice).
 - **Always opens frozen**, whatever Time was set to last.

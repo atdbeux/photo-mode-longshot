@@ -124,6 +124,12 @@ export const TABS: readonly Tab[] = [
         (v) => (v < 1 ? `${Math.round(v * 100)} cm` : `${v} m`), (v) => v.dof === 1 && v.focusMode === 1),
       slider("aperture", "Aperture", "Lower f-numbers blur the background more. Longer focal lengths blur more too.",
         APERTURES, 2.8, (v) => `f/${v}`, (v) => v.dof === 1),
+      choice("tilt", "Tilt-Shift", "Keeps a band across the picture sharp and blurs above and below it: a real place looks like a miniature model. Shoot from high up, looking down.",
+        ["Off", "On"]),
+      slider("tiltAt", "Sharp Band", "Where the sharp band sits: up or down the picture.", range(-40, 40, 5), 0,
+        (v) => (v === 0 ? "Middle" : v > 0 ? `${v}% up` : `${-v}% down`), (v) => v.tilt === 1),
+      slider("tiltBlur", "Tilt-Shift Blur", "How strongly above and below the band blur.", range(10, 100, 10), 70, percent,
+        (v) => v.tilt === 1),
     ],
   },
   {
@@ -156,6 +162,8 @@ export const TABS: readonly Tab[] = [
         ["None", "Fine White", "Gallery Black", "Instant Film", "Gold Line", "Cinema Film"]),
       choice("grid", "Composition Guide", "Lines to help you compose. Never in the saved photo.",
         ["None", "Rule of Thirds", "Golden Ratio", "Centre", "Diagonals"]),
+      choice("resolution", "Resolution", "Saves the photo at 2, 3 or 4 times the screen's size, taken in tiles (a few seconds, with time frozen). Photo Developer joins the tiles into one picture.",
+        ["Screen", "2×", "3×", "4×"]),
     ],
   },
 ];

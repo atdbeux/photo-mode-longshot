@@ -21,14 +21,18 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 | Tab | Settings |
 |---|---|
 | **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only) |
-| **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22) |
+| **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22), Tilt-Shift (Sharp Band, Blur) |
 | **Film** | 15 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration, Diffusion |
-| **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide |
+| **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide, Resolution (Screen, 2×, 3×, 4×) |
 
 - **15 film looks**, after the most loved film stocks and grades: Portrait 400, Chrome 64, Velvet 50, Reportage,
   Tungsten 800 (with halation), Gold 200, Superia 400, Ektar 100, Bleach Bypass, Teal & Orange, Three-Strip,
   Pan 50, Instant, **Satie** (a Paris-around-1900 glass-plate portrait) and **Infrared** (leaves red, skies deep blue).
 - **Diffusion**, a mist filter: the lights glow softly, as in films of the 1970s.
+- **Tilt-Shift**: a sharp band across the picture, blurred above and below, so a real place looks like a miniature
+  model. Move the band up or down and choose how strong the blur is. Best from high up, looking down.
+- **High-resolution photos** at 2×, 3× or 4× the screen's size (up to 7680 × 4320 from a 1080p screen), taken in
+  tiles with time frozen. Photo Developer joins the tiles into one picture.
 - **Look at Camera** turns everyone nearby to look into the lens, gently. *Head & Eyes* turns their heads as far as a
   neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways glance.
 - **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,
@@ -56,7 +60,8 @@ never are.
 A Longshot mod cannot crop or write files itself, so photos are saved at the screen's size with the black bars of
 the frame you chose. **Photo Developer** is a small PowerShell script that fixes that: within a second of each photo,
 it crops it to **exactly** your aspect ratio (4:5 on a 1080p screen is 864 × 1080) and saves it as
-`Longshot_<time>.png`, in a **Longshot Photo Mode** folder in your Pictures.
+`Longshot_<time>.png`, in a **Longshot Photo Mode** folder in your Pictures. It also joins a high-resolution
+photo's tiles into one picture; without it, they stay as separate files.
 
 - Double-click `Install Photo Developer.bat` in the `Photo Developer` folder. No administrator rights; it starts
   hidden with Windows. If SmartScreen warns you, choose *More info → Run anyway*. The scripts are plain text in

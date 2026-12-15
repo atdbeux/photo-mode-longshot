@@ -2,7 +2,9 @@
 #
 # Photo Mode saves pm-<time>-<W>x<H>.png in Longshot's screenshots folder (W x H the aspect ratio, 0x0 the screen's).
 # This crops it to exactly W:H (centred, where the bars on screen show), saves it beside it as Longshot_<time>.png and
-# deletes the original. It starts hidden at sign-in (a launcher in the Startup folder) and watches the folder.
+# deletes the original. A high-resolution photo comes as tiles, pm-<time>-<W>x<H>-g<G>r<R>c<C>.png (G x G of them,
+# row R and column C): once all are there they are joined into one picture, cropped the same way.
+# It starts hidden at sign-in (a launcher in the Startup folder) and watches the folder.
 # Longshot's launcher saves them in each game build's own user folder
 # (%LOCALAPPDATA%\Longshot\data\versions\<version>\builds\<build>\user\screenshots\photomode\longshot): those are
 # watched too, and what is developed there is put in the folder above, where every photo is kept.
@@ -23,6 +25,7 @@ $mutex = New-Object System.Threading.Mutex($false, "Local\LongshotPhotoModeDevel
 if (-not $mutex.WaitOne(0)) { exit 0 }
 
 $pattern = '^pm-(?<stamp>\d{8}-\d{6})-(?<w>\d+)x(?<h>\d+)\.png$'
+$tilePattern = '^pm-(?<stamp>\d{8}-\d{6})-(?<w>\d+)x(?<h>\d+)-g(?<g>\d+)r(?<r>\d+)c(?<c>\d+)\.png$'
 $logDir = Join-Path $env:LOCALAPPDATA "Longshot Photo Mode"
 $log = Join-Path $logDir "developer.log"
 
@@ -79,9 +82,62 @@ function Get-Sources {
     return $list
 }
 
+# A high-resolution photo's tiles joined, cropped to its aspect ratio as it is drawn (the whole picture is never held:
+# only the crop). $tiles: the files, all G x G of them.
+function Invoke-Join([System.IO.FileInfo[]]$tiles) {
+    $m = [regex]::Match($tiles[0].Name, $tilePattern)
+    $g = [int]$m.Groups['g'].Value
+    $images = @{}
+    try {
+        foreach ($t in $tiles) {
+            $tm = [regex]::Match($t.Name, $tilePattern)
+            $bytes = [System.IO.File]::ReadAllBytes($t.FullName)
+            $images["$($tm.Groups['r'].Value),$($tm.Groups['c'].Value)"] = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream(, $bytes)))
+        }
+        $first = $images["0,0"]
+        $tw = $first.Width; $th = $first.Height
+        $rect = Get-Crop ($tw * $g) ($th * $g) ([int]$m.Groups['w'].Value) ([int]$m.Groups['h'].Value)
+        $photo = New-Object System.Drawing.Bitmap($rect.Width, $rect.Height, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $gfx = [System.Drawing.Graphics]::FromImage($photo)
+        $gfx.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+        $gfx.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+        $gfx.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
+        for ($r = 0; $r -lt $g; $r++) {
+            for ($c = 0; $c -lt $g; $c++) {
+                $dest = New-Object System.Drawing.Rectangle(($c * $tw - $rect.X), ($r * $th - $rect.Y), $tw, $th)
+                $gfx.DrawImage($images["$r,$c"], $dest, 0, 0, $tw, $th, [System.Drawing.GraphicsUnit]::Pixel)
+            }
+        }
+        $gfx.Dispose()
+        $out = Join-Path $Folder ("Longshot_{0}.png" -f $m.Groups['stamp'].Value)
+        $photo.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+        $photo.Dispose()
+    } finally {
+        foreach ($i in $images.Values) { $i.Dispose() }
+    }
+    foreach ($t in $tiles) { Remove-Item -LiteralPath $t.FullName -Force }
+    Write-Log ("{0}  {1}x{2} ({3}x{3} tiles)" -f (Split-Path $out -Leaf), $rect.Width, $rect.Height, $g)
+}
+
 function Invoke-Pass {
     if (-not (Test-Path -LiteralPath $Folder)) { New-Item -ItemType Directory -Path $Folder -Force | Out-Null }
     foreach ($src in Get-Sources) {
+    # high-resolution photos: joined once every tile is there
+    $groups = Get-ChildItem -LiteralPath $src -Filter "pm-*.png" -File | Where-Object { $_.Name -match $tilePattern } |
+        Group-Object { $_.Name -replace '-g\d+r\d+c\d+\.png$', '' }
+    foreach ($grp in $groups) {
+        $g = [int]([regex]::Match($grp.Group[0].Name, $tilePattern).Groups['g'].Value)
+        if ($grp.Count -lt $g * $g) {
+            # a photo left unfinished (the game closed while it was taken) is left as it is
+            continue
+        }
+        try { Invoke-Join $grp.Group }
+        catch {
+            # the last tile still being written: next pass
+            $newest = ($grp.Group | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
+            if ($newest -lt (Get-Date).AddMinutes(-1)) { Write-Log ("could not join {0}: {1}" -f $grp.Name, $_.Exception.Message) }
+        }
+    }
     foreach ($f in Get-ChildItem -LiteralPath $src -Filter "pm-*.png" -File) {
         if (-not [regex]::IsMatch($f.Name, $pattern)) { continue }
         try { Invoke-Develop $f }
