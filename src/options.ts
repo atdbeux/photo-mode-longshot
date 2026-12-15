@@ -160,15 +160,6 @@ export const TABS: readonly Tab[] = [
   },
 ];
 
-/** The settings that are the moment's, not the photographer's: never kept for the next time. */
-export const NOT_KEPT = new Set(["focal", "look"]);
-
-/** Every option by its id. */
-export function optionOf(id: string): Option | undefined {
-  for (const t of TABS) for (const o of t.options) if (o.id === id) return o;
-  return undefined;
-}
-
 export function defaults(): Values {
   const v: Values = {};
   for (const t of TABS) for (const o of t.options) v[o.id] = o.def;

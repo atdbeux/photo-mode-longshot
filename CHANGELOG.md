@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0
+
+- **Cutscenes**: Photo Mode opens in them, with the game's HUD and text boxes hidden. The game cannot hold a cutscene
+  still, so it keeps playing (Time shows Animated, with a short notice).
+- **Always opens frozen**, whatever Time was set to last.
+- **Settings are no longer saved** between game sessions; they last until you close the game. The *storage*
+  permission is gone.
+- **Photo Developer** also finds photos that newer Longshot versions save in the game's own folder, and puts them with
+  the others. Run `Install Photo Developer.bat` again to update it.
+
 ## 1.13.1
 
 Leaner again, after trying 1.13.0 in the game:

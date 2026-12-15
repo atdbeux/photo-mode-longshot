@@ -3,6 +3,9 @@
 # Photo Mode saves pm-<time>-<W>x<H>.png in Longshot's screenshots folder (W x H the aspect ratio, 0x0 the screen's).
 # This crops it to exactly W:H (centred, where the bars on screen show), saves it beside it as Longshot_<time>.png and
 # deletes the original. It starts hidden at sign-in (a launcher in the Startup folder) and watches the folder.
+# Longshot's launcher saves them in each game build's own user folder
+# (%LOCALAPPDATA%\Longshot\data\versions\<version>\builds\<build>\user\screenshots\photomode\longshot): those are
+# watched too, and what is developed there is put in the folder above, where every photo is kept.
 #
 #   photo-developer.ps1          watch the folder
 #   photo-developer.ps1 -Once    develop what is there now and stop
@@ -49,7 +52,7 @@ function Invoke-Develop([System.IO.FileInfo]$file) {
         $bitmap = New-Object System.Drawing.Bitmap($image)
         $photo = $bitmap.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
         $bitmap.Dispose()
-        $out = Join-Path $file.DirectoryName ("Longshot_{0}.png" -f $m.Groups['stamp'].Value)
+        $out = Join-Path $Folder ("Longshot_{0}.png" -f $m.Groups['stamp'].Value)
         $photo.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
         $photo.Dispose()
     } finally {
@@ -59,15 +62,34 @@ function Invoke-Develop([System.IO.FileInfo]$file) {
     Write-Log ("{0}  {1}x{2}" -f (Split-Path $out -Leaf), $rect.Width, $rect.Height)
 }
 
+# The folders Photo Mode's photos are saved in: the one above and each game build's own.
+function Get-Sources {
+    $list = @($Folder)
+    $versions = Join-Path $env:LOCALAPPDATA "Longshot\data\versions"
+    if (Test-Path -LiteralPath $versions) {
+        foreach ($v in Get-ChildItem -LiteralPath $versions -Directory -ErrorAction SilentlyContinue) {
+            $builds = Join-Path $v.FullName "builds"
+            if (-not (Test-Path -LiteralPath $builds)) { continue }
+            foreach ($b in Get-ChildItem -LiteralPath $builds -Directory -ErrorAction SilentlyContinue) {
+                $d = Join-Path $b.FullName "user\screenshots\photomode\longshot"
+                if (Test-Path -LiteralPath $d) { $list += $d }
+            }
+        }
+    }
+    return $list
+}
+
 function Invoke-Pass {
-    if (-not (Test-Path -LiteralPath $Folder)) { return }
-    foreach ($f in Get-ChildItem -LiteralPath $Folder -Filter "pm-*.png" -File) {
+    if (-not (Test-Path -LiteralPath $Folder)) { New-Item -ItemType Directory -Path $Folder -Force | Out-Null }
+    foreach ($src in Get-Sources) {
+    foreach ($f in Get-ChildItem -LiteralPath $src -Filter "pm-*.png" -File) {
         if (-not [regex]::IsMatch($f.Name, $pattern)) { continue }
         try { Invoke-Develop $f }
         catch {
             # still being written: next pass; a file that never reads is left as it is after a minute
             if ($f.LastWriteTime -lt (Get-Date).AddMinutes(-1)) { Write-Log ("could not develop {0}: {1}" -f $f.Name, $_.Exception.Message) }
         }
+    }
     }
 }
 

@@ -83,27 +83,34 @@ export default {
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 
-  "the photographer's settings are kept for the next game": async (game, assert) => {
+  "always opens frozen, even after it was left Animated; nothing is saved": async (game, assert) => {
     await inPlay(game);
     await openPhotoMode(game);
-    // Camera Speed (third row of Camera) up one; then a film look
-    await tap(game, "dpadDown");
-    await tap(game, "dpadDown");
+    for (let i = 0; i < 3; i++) await tap(game, "dpadDown");
     await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Camera Speed\s+4/);
-    await tap(game, "r");
-    await tap(game, "r");
-    await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Portrait 400/);
+    assert.match(game.ui.text(), /Time\s+Animated/);
     await tap(game, "b");
     await game.frames(3);
-    game.fresh();
-    await inPlay(game);
     await openPhotoMode(game);
-    assert.match(game.ui.text(), /Camera Speed\s+4/, "the speed is kept");
-    await tap(game, "r");
-    await tap(game, "r");
-    assert.match(game.ui.text(), /Portrait 400/, "and the film");
+    assert.match(game.ui.text(), /Time\s+Frozen/);
+    assert.equal(game.state().mode, "paused", "frozen");
+    await tap(game, "b");
+    await game.frames(3);
+  },
+
+  "opens in a cutscene: the game's HUD hidden, time left playing": async (game, assert) => {
+    await inPlay(game);
+    game.setState({ mode: "movie" });
+    await game.frames(2);
+    await openPhotoMode(game);
+    assert.equal(game.camera.view?.overridden, true, "the camera is Photo Mode's");
+    assert.match(game.ui.text(), /PHOTO MODE/);
+    assert.match(game.ui.text(), /Time\s+Animated/, "a cutscene cannot be frozen");
+    assert.match(game.ui.text(), /Cutscenes can't be frozen/);
+    assert.ok(game.hudHidden, "the game's HUD is hidden");
+    await tap(game, "b");
+    await game.frames(3);
+    assert.notEqual(game.camera.view?.overridden, true, "the camera is the game's again");
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 

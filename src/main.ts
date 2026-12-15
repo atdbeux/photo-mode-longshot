@@ -2,7 +2,7 @@
 // with a real lens, a film look and a frame, and save it. Photos are saved as pm-<time>-<W>x<H>.png; Photo Developer
 // (tools/photo-developer.ps1) crops each to exactly its aspect ratio as soon as it is saved.
 // Built only on Longshot's mod API: camera.override, game.pause, ui.hideGameHud, input.pad.intercept, gfx.effect and
-// gfx.screenshot; actors.pose and setPose turn heads and eyes to the lens (look.ts). The photographer's settings are kept in the mod's storage for the next time.
+// gfx.screenshot; actors.pose and setPose turn heads and eyes to the lens (look.ts).
 
 import camera from "longshot/camera";
 import { type CameraOverride, type Effect, type GamePause, type Handle, type PadDevice, type Subscription, type Vec3 } from "longshot";
@@ -10,11 +10,10 @@ import { mapLoading, pause, state as gameState, update } from "longshot/game";
 import gfx from "longshot/gfx";
 import input from "longshot/input";
 import log from "longshot/log";
-import storage from "longshot/storage";
 import { hideGameHud, mount, h, type IconName, type Mounted } from "longshot/ui";
 import * as look from "./look.ts";
 import {
-  ASPECTS, NOT_KEPT, TABS, defaults, focalOf, fovOf, optionOf, ratioOf, step, visibleOptions, type Values,
+  ASPECTS, TABS, defaults, focalOf, fovOf, ratioOf, step, visibleOptions, type Values,
 } from "./options.ts";
 import { ControlsBar, FocusPoint, Guide, Panel, Splash, Toast } from "./ui.ts";
 
@@ -44,9 +43,8 @@ let toastUi: Mounted | null = null;
 let splashUi: Mounted | null = null;
 let thawUntil = 0; // a frozen world let run a moment, for heads to turn
 
-// the photo's settings: kept between visits and from one game to the next, as the console photo modes do
+// the photo's settings: kept while the game runs, never saved; Photo Mode always opens with the world frozen
 const values: Values = defaults();
-let saveAt = 0; // when to keep the settings (a moment after the last change), 0 nothing to keep
 let tab = 0;
 let row = 0;
 let menuShown = true;
@@ -198,8 +196,10 @@ function applyTime() {
     try {
       frozen = pause();
     } catch (e) {
+      // a cutscene cannot be held still (the game refuses its pause in an event): it plays on
       values.time = 1;
       log.warn(`pause: ${e}`);
+      toast(gameState().mode === "movie" ? "Cutscenes can't be frozen: this one keeps playing" : "Time can't be frozen now", "warning");
     }
   } else if (values.time === 1 && (frozen || thawUntil)) {
     frozen?.release();
@@ -231,51 +231,6 @@ function thaw(seconds: number) {
   }
   thawUntil = Math.max(thawUntil, clock + seconds);
 }
-
-// ---- keeping the settings ----
-
-const STORE_KEY = "settings";
-
-function loadSettings() {
-  let kept: unknown = null;
-  try {
-    kept = storage.global.get(STORE_KEY);
-  } catch (e) {
-    log.warn(`settings: ${e}`);
-  }
-  if (!kept || typeof kept !== "object" || Array.isArray(kept)) return;
-  const saved = (kept as { values?: unknown }).values;
-  if (!saved || typeof saved !== "object") return;
-  // version 1 had a third focus, Eyes, between Auto and Manual
-  const old = (kept as { version?: unknown }).version === 1;
-  const fm = (saved as Record<string, unknown>).focusMode;
-  if (old && typeof fm === "number") (saved as Record<string, unknown>).focusMode = fm === 2 ? 1 : 0;
-  // before version 3 the films had Tri-X 400 at 12, and 1.13.0 had four more looks after Infrared (16)
-  const version = (kept as { version?: unknown }).version;
-  const film = (saved as Record<string, unknown>).filter;
-  if (typeof version === "number" && version < 3 && typeof film === "number") {
-    (saved as Record<string, unknown>).filter = film === 12 || film > 16 ? 0 : film > 12 ? film - 1 : film;
-  }
-  for (const [id, v] of Object.entries(saved as Record<string, unknown>)) {
-    const o = optionOf(id);
-    if (!o || NOT_KEPT.has(id) || typeof v !== "number" || !Number.isFinite(v)) continue;
-    // a value of an older version, or a list that changed since: the nearest it has now
-    values[id] = step(o, v, 0);
-  }
-}
-
-function saveSettings() {
-  saveAt = 0;
-  const out: Record<string, number> = {};
-  for (const t of TABS) for (const o of t.options) if (!NOT_KEPT.has(o.id)) out[o.id] = values[o.id]!;
-  try {
-    storage.global.set(STORE_KEY, { version: 3, values: out });
-  } catch (e) {
-    log.warn(`settings: ${e}`);
-  }
-}
-
-loadSettings();
 
 // ---- screens ----
 
@@ -331,11 +286,9 @@ function toast(text: string, icon?: IconName) {
 // ---- opening and closing ----
 
 function enter() {
+  // in play, or in a cutscene: the game's HUD and text boxes are hidden either way
   const mode = gameState().mode;
-  if (mode !== "play") {
-    if (mode === "movie") toast("Photo Mode isn't available during cutscenes", "warning");
-    return;
-  }
+  if (mode !== "play" && mode !== "movie") return;
   const cam = camera.state();
   if (!cam) return;
   try {
@@ -351,8 +304,13 @@ function enter() {
   vel.fwd = vel.side = vel.up = vel.yaw = vel.pitch = 0;
   lookFrom(pos, cam.target);
   values.focal = focalOf(cam.fov ?? 50);
+  values.time = 0; // always opens frozen
   padFilter = input.pad.intercept((draft) => draft.cancel());
-  hud = hideGameHud();
+  try {
+    hud = hideGameHud();
+  } catch (e) {
+    log.warn(`hud: ${e}`);
+  }
   tab = 0;
   row = 0;
   menuShown = true;
@@ -372,7 +330,6 @@ function leave() {
   thawUntil = 0;
   look.releaseAll();
   values.look = 0;
-  if (saveAt > 0) saveSettings();
   hud?.release();
   hud = null;
   padFilter?.off();
@@ -442,7 +399,6 @@ function changeValue(dir: number) {
   values[o.id] = step(o, before, dir);
   if (values[o.id] !== before) {
     applyAll();
-    if (!NOT_KEPT.has(o.id)) saveAt = clock + 1.5;
   }
 }
 
@@ -452,7 +408,6 @@ function resetOption() {
   if (!o) return;
   values[o.id] = o.def;
   applyAll();
-  if (!NOT_KEPT.has(o.id)) saveAt = clock + 1.5;
 }
 
 function resetAll() {
@@ -460,7 +415,6 @@ function resetAll() {
   Object.assign(values, defaults());
   values.focal = keepFocal;
   applyAll();
-  saveAt = clock + 1.5;
   toast("All settings reset", "arrow-left");
 }
 
@@ -486,7 +440,6 @@ update.on(({ dt }) => {
     dirty = true;
   }
   look.step(dt, pos, !frozen, thawUntil > 0 ? 3 : 1);
-  if (saveAt > 0 && clock >= saveAt) saveSettings();
   // the prompts follow the controller in hand (PlayStation, Xbox or Nintendo buttons)
   if (pad.device !== "keyboard" && pad.device !== device) {
     device = pad.device;

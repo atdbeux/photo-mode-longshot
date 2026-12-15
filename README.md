@@ -34,7 +34,9 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 - **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,
   so small corrections are precise and never jerky.
 - **Exact aspect ratios and borders**: Fine White, Gallery Black, Instant Film, Gold Line, Cinema Film.
-- **Your settings are remembered**, even after you close the game.
+- **Opens with the world frozen**, every time. Your settings last until you close the game.
+- **Works in cutscenes** too: the game's HUD and text boxes are hidden. A cutscene cannot be frozen, so it keeps
+  playing while you frame it.
 - The on-screen prompts show **your own controller's buttons** (PlayStation, Xbox or Nintendo).
 
 The film look, vignette and border are in the photo. The menu, the prompts, the focus point and the composition guide
@@ -46,8 +48,7 @@ never are.
 
 1. Download `Photo-Mode-for-Longshot-<version>.zip` from the **[latest release](../../releases/latest)** and unzip it.
 2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-longshot-<version>.lsmod`.
-   Longshot asks for the mod's permissions (camera, input, HUD, screen effects, screenshots, characters' poses,
-   storage for your settings).
+   Longshot asks for the mod's permissions (camera, input, HUD, screen effects, screenshots, characters' poses).
 3. In game, press **L3 + R3** together (both sticks in).
 
 ### Photo Developer (optional, Windows)
@@ -62,7 +63,9 @@ it crops it to **exactly** your aspect ratio (4:5 on a 1080p screen is 864 × 10
   [`tools/`](tools): read exactly what they do.
 - To remove it, double-click `Uninstall Photo Developer.bat`. Your photos are kept.
 
-Photos are saved to `%APPDATA%\Longshot\screenshots\photomode\longshot\`.
+Photos are saved to `%APPDATA%\Longshot\screenshots\photomode\longshot\`. Some Longshot versions save them in the
+game's own folder instead (`%LOCALAPPDATA%\Longshot\data\versions\...\user\screenshots\photomode\longshot\`):
+Photo Developer looks there too and puts every photo in the folder above.
 
 ## Controls
 
