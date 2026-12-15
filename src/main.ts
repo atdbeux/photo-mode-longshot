@@ -43,6 +43,7 @@ let guideUi: Mounted | null = null;
 let toastUi: Mounted | null = null;
 let splashUi: Mounted | null = null;
 let thawUntil = 0; // a frozen world let run a moment, for heads to turn
+let seed = Math.random(); // this visit's own wear for the Aged Print film
 
 // the photo's settings: kept between visits and from one game to the next, as the console photo modes do
 const values: Values = defaults();
@@ -145,6 +146,8 @@ function gradeParams() {
     contrast: values.contrast / 50, saturation: values.saturation / 100, temperature: values.temperature / 50,
     vignette: values.vignette / 100, aberration: values.aberration / 100,
     aspect: ratioOf(values.aspect), border: values.border, flash,
+    // the fisheye bends the camera's own view, as wide as its focal length (tan of half its height: 12 mm over f)
+    lens: [values.fisheye, 12 / values.focal, values.zoomBlur / 100, values.diffusion / 100], seed,
   };
 }
 
@@ -152,6 +155,7 @@ function dofParams() {
   return {
     focus: values.focus, autoFocus: values.focusMode === 1 ? 0 : 1, focalMM: values.focal, fstop: values.aperture,
     maxCoc: 0.025, tileGrid: tile[0], tileCol: tile[1], tileRow: tile[2],
+    blur: values.dof, bokeh: values.bokeh, fog: values.fog / 100,
   };
 }
 
@@ -163,7 +167,8 @@ function applyEffects() {
   } catch (e) {
     log.warn(`grade: ${e}`);
   }
-  if (values.dof === 1) {
+  // depth of field and fog both read the scene's depth: one effect for the two
+  if (values.dof === 1 || values.fog > 0) {
     try {
       if (!dof) {
         dof = gfx.effect({ shader: "effects/dof.glsl", at: "beforeUpscale", inputs: ["depth"], params: dofParams() });
@@ -171,9 +176,10 @@ function applyEffects() {
       }
       else dof.set(dofParams());
     } catch (e) {
-      log.warn(`depth of field: ${e}`);
+      log.warn(`depth: ${e}`);
       values.dof = 0;
-      toast("Depth of field isn't available on this game build", "warning");
+      values.fog = 0;
+      toast("Depth of field and fog aren't available on this game build", "warning");
     }
   } else if (dof) {
     dof.release();
@@ -339,6 +345,7 @@ function enter() {
     return;
   }
   open = true;
+  seed = Math.random();
   pos = { ...cam.position };
   barDrawn = focusDrawn = guideDrawn = "";
   vel.fwd = vel.side = vel.up = vel.yaw = vel.pitch = 0;
@@ -465,7 +472,7 @@ update.on(({ dt }) => {
     const info = dof.info();
     log.info(`depth of field: ${info.state}${info.reason ? ` (${info.reason})` : ""}`);
     if (info.state === "unsupported" || info.state === "stopped") {
-      toast(info.state === "unsupported" ? "Depth of field doesn't run with this upscaler or HDR mode" : "Depth of field was stopped by the renderer", "warning");
+      toast(info.state === "unsupported" ? "Depth of field and fog don't run with this upscaler or HDR mode" : "Depth of field and fog were stopped by the renderer", "warning");
     }
   }
   const pad = input.pad.state();

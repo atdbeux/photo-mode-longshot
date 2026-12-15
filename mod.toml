@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "photomode/longshot"
 name = "Photo Mode"
-version = "1.12.2"
+version = "1.13.0"
 description = "A console-style Photo Mode. Press L3 + R3 together on a controller to freeze the moment, frame it with a free camera, shape it with focal length, depth of field, film looks and frames, then save it."
 license = "GPL-3.0-or-later"
 api = "0.1"

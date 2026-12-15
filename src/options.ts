@@ -52,7 +52,7 @@ const FOCUS = [0.3, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 
 
 export const FILTERS = ["None", "Portrait 400", "Chrome 64", "Velvet 50", "Reportage", "Tungsten 800", "Gold 200",
   "Superia 400", "Ektar 100", "Bleach Bypass", "Teal & Orange", "Three-Strip", "Tri-X 400", "Pan 50", "Instant",
-  "Satie"];
+  "Satie", "Infrared", "Pocket Camera", "Console 64", "Aged Print", "Watercolour"];
 
 /** Each film look's line of help. */
 export const FILTER_HELP = [
@@ -72,6 +72,11 @@ export const FILTER_HELP = [
   "Smooth fine-grain black and white with a red filter's dark skies.",
   "The instant print: soft, faded blacks, warm highlights and cyan shadows.",
   "Paris around 1900, as Erik Satie was photographed: a red-blind glass plate, a soft uncoated portrait lens that glows round the lights, and a gelatin silver print's grain.",
+  "False-colour infrared slide: leaves turn red and magenta, skies deep blue, skin pale gold.",
+  "The handheld camera of 1998: 128 x 112 pixels, four shades of olive by dither, on its own reflective screen.",
+  "The cartridge console of 1996 on a living-room TV: 320 x 240, 16-bit colour, a composite cable's soft colour and scanlines.",
+  "A century-old print: faded brown silver, foxing spots, dust, scratches, a cracked fold and worn corners. Each visit wears it differently.",
+  "A watercolour painting: flat transparent washes, pigment pooled at the edges and settled in the paper's grain, backruns and the pencil underneath.",
 ];
 
 export const ASPECTS: readonly { name: string; w: number; h: number }[] = [
@@ -111,6 +116,8 @@ export const TABS: readonly Tab[] = [
         ["Frozen", "Animated"]),
       choice("look", "Look at Camera", "Everyone nearby looks into the lens. Head & Eyes turns their heads and eyes; Eyes Only moves just their eyes.",
         ["Off", "Head & Eyes", "Eyes Only"]),
+      slider("fog", "Fog", "Mist over the scene: far things fade into it first, and it takes the colour of the sky.",
+        range(0, 100, 5), 0, percent),
     ],
   },
   {
@@ -124,6 +131,14 @@ export const TABS: readonly Tab[] = [
         (v) => (v < 1 ? `${Math.round(v * 100)} cm` : `${v} m`), (v) => v.dof === 1 && v.focusMode === 1),
       slider("aperture", "Aperture", "Lower f-numbers blur the background more. Longer focal lengths blur more too.",
         APERTURES, 2.8, (v) => `f/${v}`, (v) => v.dof === 1),
+      choice("bokeh", "Bokeh", "The shape the out-of-focus lights take: round, the Triforce, or the tall ovals of an anamorphic cinema lens.",
+        ["Round", "Triforce", "Anamorphic"], 0, (v) => v.dof === 1),
+      choice("fisheye", "Fisheye", "Bends the picture out from the middle, like a fisheye lens. Strongest at short focal lengths (12 to 18 mm).",
+        ["Off", "On"]),
+      slider("diffusion", "Diffusion", "A mist filter on the lens: lights glow softly and the darks turn gentle, as in films of the 1970s.",
+        range(0, 100, 5), 0, percent),
+      slider("zoomBlur", "Zoom Blur", "Streaks out from the middle as if the zoom ring turned during the exposure: speed and impact.",
+        range(0, 100, 5), 0, percent),
     ],
   },
   {
@@ -159,7 +174,7 @@ export const TABS: readonly Tab[] = [
 ];
 
 /** The settings that are the moment's, not the photographer's: never kept for the next time. */
-export const NOT_KEPT = new Set(["focal", "look"]);
+export const NOT_KEPT = new Set(["focal", "look", "fog", "zoomBlur"]);
 
 /** Every option by its id. */
 export function optionOf(id: string): Option | undefined {
