@@ -20,18 +20,15 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 
 | Tab | Settings |
 |---|---|
-| **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only), Fog |
-| **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22), Bokeh (Round, Triforce, Anamorphic), Fisheye, Diffusion, Zoom Blur |
-| **Film** | 20 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration |
+| **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only) |
+| **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22) |
+| **Film** | 15 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration, Diffusion |
 | **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide |
 
-- **20 film looks**, after the most loved film stocks and grades: Portrait 400, Chrome 64, Velvet 50, Reportage,
+- **15 film looks**, after the most loved film stocks and grades: Portrait 400, Chrome 64, Velvet 50, Reportage,
   Tungsten 800 (with halation), Gold 200, Superia 400, Ektar 100, Bleach Bypass, Teal & Orange, Three-Strip,
-  Tri-X 400, Pan 50, Instant, and **Satie**, a Paris-around-1900 glass-plate portrait. Plus **Infrared**, **Pocket
-  Camera** (the 1998 handheld camera on its own screen), **Console 64** (the 1996 console on a picture tube), **Aged
-  Print** (a century-old print, worn differently each time) and **Watercolour**.
-- **Lenses**: a fisheye, a diffusion filter, a zoom blur, and bokeh shaped like the Triforce or an anamorphic oval.
-- **Fog** laid over the scene by its real depth.
+  Pan 50, Instant, **Satie** (a Paris-around-1900 glass-plate portrait) and **Infrared** (leaves red, skies deep blue).
+- **Diffusion**, a mist filter: the lights glow softly, as in films of the 1970s.
 - **Look at Camera** turns everyone nearby to look into the lens, gently. *Head & Eyes* turns their heads as far as a
   neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways glance.
 - **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,

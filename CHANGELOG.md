@@ -1,14 +1,18 @@
 # Changelog
 
+## 1.13.1
+
+Leaner again, after trying 1.13.0 in the game:
+
+- Kept: **Infrared**, and **Diffusion**, which moves to the Film tab.
+- Removed: Fog, Fisheye, Zoom Blur, the bokeh shapes (back to round), and the Pocket Camera, Console 64, Aged Print,
+  Watercolour and Tri-X 400 looks. A photo set to a removed look opens with no film look.
+
 ## 1.13.0
 
-- **Lens** tab: **Fisheye** (strongest at 12 to 18 mm), **Diffusion** (a mist filter: soft glow round the lights),
-  **Zoom Blur**, and the **Bokeh**'s shape: Round, **Triforce** or **Anamorphic** (tall ovals).
-- **Fog** (Camera tab): mist laid over the scene by its real depth, far things first, in the colour of the sky.
-- Five new film looks: **Infrared**, **Pocket Camera** (the 1998 handheld camera on its own screen), **Console 64**
-  (the 1996 console on a picture tube), **Aged Print** (a century-old print, worn differently each visit) and
-  **Watercolour**.
-- Fog and Zoom Blur start fresh each time, like the focal length.
+- Lens: Fisheye, Diffusion, Zoom Blur, and the bokeh's shape (Round, Triforce, Anamorphic).
+- Fog (Camera tab).
+- Film looks: Infrared, Pocket Camera, Console 64, Aged Print, Watercolour.
 
 ## 1.12.2
 

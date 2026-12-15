@@ -50,17 +50,13 @@ export default {
     await game.frames(2);
     assert.match(game.ui.text(), /Aperture/, "the lens rows show");
     assert.ok(game.gfx.effects.length >= 2, `depth of field's effect: ${game.gfx.effects.length}`);
-    // the Lens tab's own lenses: a Triforce bokeh (three rows down: Focus, Aperture, then Bokeh)
-    for (let i = 0; i < 3; i++) await tap(game, "dpadDown");
-    await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Bokeh\s+Triforce/);
-    // Film tab, a film look; and the watercolour, one step back round the list
+    // Film tab, a film look; and Infrared, one step back round the list
     await tap(game, "r");
     await tap(game, "dpadRight");
     assert.match(game.ui.text(), /Portrait 400/);
     await tap(game, "dpadLeft");
     await tap(game, "dpadLeft");
-    assert.match(game.ui.text(), /Watercolour/);
+    assert.match(game.ui.text(), /Infrared/);
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 
