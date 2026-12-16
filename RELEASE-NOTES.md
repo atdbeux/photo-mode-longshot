@@ -5,7 +5,6 @@ A controller is required.
 
 ### New in 1.14.0
 - **Tilt-Shift** (Lens tab): the miniature look, a sharp band with blur above and below.
-- **High-resolution photos** (Frame tab → Resolution): 2×, 3× or 4× the screen's size, joined by Photo Developer.
 - **Cutscenes**: Photo Mode opens in them, with the game's HUD and text boxes hidden (a cutscene keeps playing: the
   game cannot freeze it).
 - **Always opens frozen.** Settings are no longer saved between game sessions.

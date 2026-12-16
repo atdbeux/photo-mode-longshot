@@ -135,26 +135,6 @@ export default {
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 
-  "Resolution 2×: the photo is taken in 2 × 2 tiles, then the lens is the screen's again": async (game, assert) => {
-    await inPlay(game);
-    await openPhotoMode(game);
-    for (let i = 0; i < 3; i++) await tap(game, "r");
-    for (let i = 0; i < 3; i++) await tap(game, "dpadDown");
-    await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Resolution\s+2×/);
-    await tap(game, "a");
-    await game.frames(4);
-    assert.equal(game.camera.view?.lens?.zoom, 2, "a tile is the photo magnified twice");
-    await game.waitFor(() => game.logs.some((l) => /photo: .*2×2 tiles/.test(l.text)), 900);
-    await game.frames(2);
-    const lens = game.camera.view?.lens;
-    assert.ok(!lens || lens.zoom === 1, `the lens is the screen's again: ${JSON.stringify(lens)}`);
-    assert.equal(game.state().mode, "paused", "still frozen");
-    await tap(game, "b");
-    await game.frames(3);
-    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
-  },
-
   "the sticks move the camera": async (game, assert) => {
     await inPlay(game);
     await openPhotoMode(game);

@@ -60,7 +60,6 @@ let waitRelease = true; // the buttons that opened it are let go before anything
 let resetHeld = 0;
 
 let shooting = false;
-let tiling = false; // a high-resolution photo's tiles are being taken: the camera and the menu wait
 let dofCheckAt = 0; // when to ask the renderer whether depth of field runs
 let focusUi: Mounted | null = null;
 // what each screen part was last drawn with: a part is drawn again only when its own state changed
@@ -68,14 +67,7 @@ let barDrawn = "";
 let focusDrawn = "";
 let guideDrawn = "";
 
-const tile: [number, number, number] = [1, 0, 0]; // the shaders' tile: tiles across, its column, its row
-
-// frames counted, for what waits on them (a high-resolution photo's tiles)
-let frameNo = 0;
-const waiting: { at: number; done: () => void }[] = [];
-function frames(n: number): Promise<void> {
-  return new Promise((done) => waiting.push({ at: frameNo + n, done }));
-}
+const tile: [number, number, number] = [1, 0, 0]; // (the shaders' tiles: one, the whole screen)
 
 // ---- input: edges and held-key repeat ----
 
@@ -392,45 +384,6 @@ mapLoading.on(() => {
 
 // ---- taking the photo ----
 
-const SETTLE = 12; // frames each tile is let settle (a temporal upscaler blends the frames before a change of lens)
-
-/** A high-resolution photo: `grid` × `grid` tiles, each the photo's share magnified, named `<name>-g<G>r<R>c<C>`
- *  for Photo Developer to join. The effects are told the tile, so the film look, vignette, border and blurs are the
- *  whole photo's. True when every tile was saved. */
-async function shootTiles(grid: number, name: string): Promise<boolean> {
-  tiling = true;
-  try {
-    for (let row = 0; row < grid; row++) {
-      for (let col = 0; col < grid; col++) {
-        if (!open || !view) return false;
-        view.setLens({ tile: { grid, col, row } });
-        tile[0] = grid;
-        tile[1] = col;
-        tile[2] = row;
-        applyEffects();
-        await frames(SETTLE);
-        if (!open) return false;
-        const path = await gfx.screenshot({ name: `${name}-g${grid}r${row}c${col}` });
-        if (!path) return false;
-      }
-    }
-    return true;
-  } finally {
-    tiling = false;
-    tile[0] = 1;
-    tile[1] = 0;
-    tile[2] = 0;
-    if (view) {
-      try {
-        view.setLens({ zoom: 1 });
-      } catch (e) {
-        log.warn(`lens: ${e}`);
-      }
-    }
-    if (open) applyEffects();
-  }
-}
-
 function shoot() {
   if (shooting || !view) return;
   shooting = true;
@@ -439,36 +392,7 @@ function shoot() {
   const two = (n: number) => (n < 10 ? `0${n}` : `${n}`);
   const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
   const a = ASPECTS[values.aspect] ?? ASPECTS[0];
-  const name = `pm-${stamp}-${a.w}x${a.h}`;
-  const grid = (values.resolution ?? 0) + 1;
-  if (grid > 1) {
-    if (!frozen) {
-      // tiles of a moving world would not meet: the photo at the screen's size instead
-      toast("High resolution needs Time: Frozen. Saved at screen size", "warning");
-    } else {
-      toast("Taking a high-resolution photo…", "clock");
-      shootTiles(grid, name).then(
-        (ok) => {
-          shooting = false;
-          if (!open) return;
-          if (!ok) {
-            toast("The photo couldn't be saved", "warning");
-            return;
-          }
-          log.info(`photo: ${name} (${grid}×${grid} tiles)`);
-          flash = 1;
-          toast("Photo saved", "check");
-        },
-        (e) => {
-          shooting = false;
-          log.warn(`photo: ${e}`);
-          if (open) toast("The photo couldn't be saved", "warning");
-        },
-      );
-      return;
-    }
-  }
-  gfx.screenshot({ name }).then(
+  gfx.screenshot({ name: `pm-${stamp}-${a.w}x${a.h}` }).then(
     (path) => {
       shooting = false;
       if (!open) return;
@@ -519,10 +443,6 @@ function resetAll() {
 
 update.on(({ dt }) => {
   clock += dt;
-  frameNo++;
-  for (let i = waiting.length - 1; i >= 0; i--) {
-    if (waiting[i]!.at <= frameNo) waiting.splice(i, 1)[0]!.done();
-  }
   if (!open || !view) return;
   if (dof && dofCheckAt > 0 && clock >= dofCheckAt) {
     dofCheckAt = 0;
@@ -556,9 +476,6 @@ update.on(({ dt }) => {
     }
     waitRelease = false;
   }
-
-  // a high-resolution photo's tiles: nothing moves until they are taken
-  if (tiling) return;
 
   // menu
   if (menuShown) {

@@ -162,8 +162,6 @@ export const TABS: readonly Tab[] = [
         ["None", "Fine White", "Gallery Black", "Instant Film", "Gold Line", "Cinema Film"]),
       choice("grid", "Composition Guide", "Lines to help you compose. Never in the saved photo.",
         ["None", "Rule of Thirds", "Golden Ratio", "Centre", "Diagonals"]),
-      choice("resolution", "Resolution", "Saves the photo at 2, 3 or 4 times the screen's size, taken in tiles (a few seconds, with time frozen). Photo Developer joins the tiles into one picture.",
-        ["Screen", "2×", "3×", "4×"]),
     ],
   },
 ];
