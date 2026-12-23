@@ -1,4 +1,4 @@
-// Look at Camera: everyone near the camera looks into the lens, gently, as in a console photo mode. Head & Eyes turns
+// Look at Camera: those close to the camera look into the lens, gently, as in a console photo mode. Head & Eyes turns
 // the head as far as a neck turns and lets the eyes find the lens the rest of the way; Eyes Only keeps the head as the
 // game has it and moves only the eyes, for a glance. Nothing else of the characters changes.
 //
@@ -11,7 +11,7 @@ import type { Actor, ActorInfo, BoneState, Vec3 } from "longshot";
 import actors from "longshot/actors";
 import log from "longshot/log";
 import {
-  Chain, DEG, ID, T, apply, cross, dot, fromAngles, learnRig, mul, nearestAxis, norm, placement, same, saneHead, sub,
+  Chain, DEG, ID, T, apply, axisAngle, cross, dot, fromAngles, learnRig, mul, nearestAxis, norm, placement, same, saneHead, sub,
   toAngles, toWorld, turnBetween, type M3, type Rig,
 } from "./skeleton.ts";
 
@@ -21,11 +21,17 @@ const HEAD_SIDE = 60; // the most a head turns sideways from the body, degrees
 const HEAD_UP = 30; // and up or down
 const EYE_SIDE = 24; // the most the eyes turn sideways in the head
 const EYE_UP = 14; // and up or down
-const NEAR = 18; // metres from the camera
-const MAX_ACTORS = 12;
-const AIMS_A_FRAME = 1; // one skeleton read and pose a frame at most: each read costs the game time
+const NEAR = 2; // metres from the camera
+const STAYS = 0.5; // and how much farther one already looking may go before looking away
+const TALL = 1.8; // metres, a person
+const MAX_ACTORS = 8;
+const READS_A_FRAME = 1; // each skeleton read costs the game time, so they take turns; the heads turn every frame
+const FASTEST = 300; // the most a head turns, degrees a second
+const WROTE = 8; // turns set, remembered: a read may give back one of some frames ago
 
-interface Posed { anim: M3 | null; wrote: M3 | null } // a bone's own turn as the game's animation last had it, and ours
+/** A bone this mod turns: its own turn in its parent and in the model, as last read from the game's animation and as
+ *  followed smoothly from there, and the turns set on it. */
+interface Posed { anim: M3 | null; world: M3 | null; animNow: M3 | null; worldNow: M3 | null; wrote: M3[] }
 
 interface Looker {
   info: ActorInfo;
@@ -37,8 +43,11 @@ interface Looker {
   amount: number; // 0 as the game has them, 1 at the camera
   mode: LookMode; // what it was last aimed with
   posed: boolean;
-  aimAt: number;
-  aimedFrom: Vec3 | null;
+  head: Vec3 | null; // where the head is in the model
+  readAt: number; // when the skeleton was last read
+  left: number; // seconds until what that read found is reached: as long as a read's turn takes to come round
+  turned: M3 | null; // how far the head is turned from the game's way, in the model
+  seenFrom: Vec3 | null; // the camera when last turned
   leaving: boolean; // no longer near the camera: turning back before it is let go
 }
 
@@ -46,7 +55,6 @@ let mode: LookMode = 0;
 let lookers: Looker[] = [];
 let findAt = 0;
 let clock = 0;
-let turn = 0;
 const people = new Map<string, boolean>(); // whether each actor seen is a character, by key
 
 export function current(): LookMode { return mode; }
@@ -69,17 +77,39 @@ function isPerson(a: ActorInfo): boolean {
   return yes;
 }
 
+/** How far the camera is from someone's body: they stand at their feet, the camera is often as high as their face. */
+function distance(eye: Vec3, feet: Vec3): number {
+  const up = eye.y - Math.max(feet.y, Math.min(feet.y + TALL, eye.y));
+  return Math.hypot(eye.x - feet.x, up, eye.z - feet.z);
+}
+
+/** The people within `reach` of the camera. */
+function around(eye: Vec3, reach: number): ActorInfo[] {
+  try {
+    return actors.list({ near: { position: eye, within: reach + TALL }, nearest: true, limit: 40 })
+      .filter((a) => a.position && a.visible !== false && distance(eye, a.position) <= reach && isPerson(a));
+  } catch (e) {
+    log.warn(`look: ${e}`);
+    return [];
+  }
+}
+
+/** Whether the camera came near someone who does not look yet. (A frozen world has to run for them to.) */
+export function wants(eye: Vec3): boolean {
+  if (mode === 0 || lookers.length >= MAX_ACTORS) return false;
+  return around(eye, NEAR).some((a) => !lookers.some((l) => l.info.key === a.key));
+}
+
 function find(eye: Vec3) {
-  let found: readonly ActorInfo[] = [];
-  try { found = actors.list({ near: { position: eye, within: NEAR }, nearest: true, limit: 40 }); } catch (e) { log.warn(`look: ${e}`); }
+  const found = around(eye, NEAR + STAYS);
   const byKey = new Map(lookers.map((l) => [l.info.key, l]));
   const next: Looker[] = [];
   for (const a of found) {
     if (next.length >= MAX_ACTORS) break;
-    if (!a.position || a.visible === false || !isPerson(a)) continue;
     const was = byKey.get(a.key);
+    if (!was && distance(eye, a.position!) > NEAR) continue;
     if (was) { was.info = a; was.leaving = false; next.push(was); byKey.delete(a.key); continue; }
-    next.push({ info: a, rig: null, face: null, up: null, eyeFace: [], bones: new Map(), amount: 0, mode, posed: false, aimAt: 0, aimedFrom: null, leaving: false });
+    next.push({ info: a, rig: null, face: null, up: null, eyeFace: [], bones: new Map(), amount: 0, mode, posed: false, head: null, readAt: -1, left: 0, turned: null, seenFrom: null, leaving: false });
   }
   // one gone from near the camera turns back to the game's way before it is let go
   for (const l of byKey.values()) {
@@ -92,16 +122,28 @@ function find(eye: Vec3) {
 /** The game's own turn of a bone this mod sets: a read that gives back what was set means the game's last still stands. */
 function own(l: Looker, index: number, read: M3): M3 {
   let p = l.bones.get(index);
-  if (!p) { p = { anim: null, wrote: null }; l.bones.set(index, p); }
-  if (p.wrote && p.anim && same(read, p.wrote)) return p.anim;
+  if (!p) { p = { anim: null, world: null, animNow: null, worldNow: null, wrote: [] }; l.bones.set(index, p); }
+  if (p.anim && p.wrote.some((w) => same(read, w))) return p.anim;
+  if (p.anim && same(read, p.anim)) return p.anim;
   p.anim = read;
   return read;
 }
 
-function aim(l: Looker, eye: Vec3, e: number, m: LookMode) {
-  const a: Actor = l.info.actor;
-  const bones: readonly BoneState[] | null = actors.pose(a);
-  if (!bones || !bones.length) return; // read next frame
+/** Part of the way from one turn to another, `most` degrees at most. */
+function toward(from: M3 | null, to: M3, share: number, most = 360): M3 {
+  if (!from) return to;
+  const d = mul(T(from), to);
+  const angle = Math.acos(Math.max(-1, Math.min(1, (d[0]! + d[4]! + d[8]! - 1) / 2)));
+  const k = { x: d[7]! - d[5]!, y: d[2]! - d[6]!, z: d[3]! - d[1]! };
+  const len = Math.hypot(k.x, k.y, k.z);
+  if (angle < 1e-4 || len < 1e-5) return to;
+  return mul(from, axisAngle({ x: k.x / len, y: k.y / len, z: k.z / len }, Math.min(angle * share, most * DEG)));
+}
+
+/** Reads the skeleton: how the game's animation has the head and the eyes now. */
+function readBones(l: Looker, since: number) {
+  const bones: readonly BoneState[] | null = actors.pose(l.info.actor);
+  if (!bones || !bones.length) return; // read next time
   if (!l.rig || l.rig.count !== bones.length) {
     l.rig = learnRig(bones);
     l.face = l.up = null;
@@ -111,9 +153,17 @@ function aim(l: Looker, eye: Vec3, e: number, m: LookMode) {
   }
   const rig = l.rig;
   if (rig.head === null) return;
-  const posedIdx = new Set<number>([rig.head, ...rig.eyes]);
-  const chain = new Chain(bones, rig, (i, read) => (posedIdx.has(i) ? own(l, i, read) : read));
-  chain.solve(rig.head);
+  const ours = [rig.head, ...rig.eyes];
+  const chain = new Chain(bones, rig, (i, read) => (ours.includes(i) ? own(l, i, read) : read));
+  for (const i of ours) {
+    chain.solve(i);
+    const p = l.bones.get(i);
+    const w = chain.world.get(i)!;
+    if (!p || (p.world && same(p.world, w))) continue; // (one standing still needs nothing done)
+    p.world = w;
+    l.left = Math.min(0.25, Math.max(1 / 60, since));
+  }
+  l.head = chain.pos.get(rig.head)!;
   const W = chain.world.get(rig.head)!;
 
   // the face's way and the head's up, once: the head axes nearest the body's forward (+z) and up (+y) as it stands
@@ -126,18 +176,36 @@ function aim(l: Looker, eye: Vec3, e: number, m: LookMode) {
     for (const v of others) { const d = dot(apply(W, v), { x: 0, y: 1, z: 0 }); if (Math.abs(d) > Math.abs(bestDot)) { bestDot = d; best = v; } }
     l.up = bestDot >= 0 ? best : { x: -best.x, y: -best.y, z: -best.z };
     const faceModel = apply(W, f);
-    l.eyeFace = rig.eyes.map((i) => { chain.solve(i); return nearestAxis(chain.world.get(i)!, faceModel); });
+    l.eyeFace = rig.eyes.map((i) => nearestAxis(chain.world.get(i)!, faceModel));
   }
+}
+
+/** Turns the head and the eyes: from the last read, so it costs little and is done every frame. */
+function aim(l: Looker, eye: Vec3, e: number, m: LookMode, dt: number) {
+  const a: Actor = l.info.actor;
+  const rig = l.rig;
+  if (!rig || rig.head === null || !l.head || !l.face || !l.up) return;
+  // nothing changed since it was last turned: the pose set stands
+  const s = l.seenFrom;
+  if (e === 1 && l.posed && l.mode === m && l.left <= 0 && s && Math.hypot(eye.x - s.x, eye.y - s.y, eye.z - s.z) < 0.001) return;
+  const share = l.left > dt ? dt / l.left : 1;
+  l.left -= dt;
+  for (const p of l.bones.values()) {
+    if (p.anim) p.animNow = toward(p.animNow, p.anim, share);
+    if (p.world) p.worldNow = toward(p.worldNow, p.world, share);
+  }
+  const W = l.bones.get(rig.head)?.worldNow;
+  if (!W) return;
 
   // the camera from the head, in the model's space
   const place = placement(a);
   if (!place) return;
-  const hp = chain.pos.get(rig.head)!;
+  const hp = l.head;
   const head = saneHead(place, hp) ? toWorld(place, hp) : { x: place.at.x, y: place.at.y + 1.5, z: place.at.z };
   const t = norm(apply(T(place.R), sub(eye, head)));
 
   // the head: toward the camera, held to what a neck turns from the body, less the further behind the camera is
-  let Q: M3 = ID;
+  let Q: M3 = ID, asked: M3 = ID;
   const sideAll = Math.atan2(t.x, t.z) / DEG;
   const behind = Math.abs(sideAll) > 110 ? Math.max(0, 1 - (Math.abs(sideAll) - 110) / 50) : 1;
   if (m === 1) {
@@ -145,6 +213,9 @@ function aim(l: Looker, eye: Vec3, e: number, m: LookMode) {
     const up = Math.max(-HEAD_UP, Math.min(HEAD_UP, Math.asin(Math.max(-1, Math.min(1, t.y))) / DEG)) * DEG;
     const want = { x: Math.sin(side) * Math.cos(up), y: Math.sin(up), z: Math.cos(side) * Math.cos(up) };
     Q = turnBetween(norm(apply(W, l.face)), want, e * behind);
+    asked = Q;
+    // (the camera passing behind asks for the other side at once)
+    Q = l.turned = toward(l.turned ?? ID, Q, 1, FASTEST * dt);
   }
 
   // the eyes: the rest of the way, from where the head looks now, held to what eyes turn
@@ -164,27 +235,30 @@ function aim(l: Looker, eye: Vec3, e: number, m: LookMode) {
   rig.eyes.forEach((i, k) => {
     const axis = l.eyeFace[k];
     if (!axis) return;
-    chain.solve(i);
-    const We = chain.world.get(i)!;
+    const We = l.bones.get(i)?.worldNow;
+    if (!We) return;
     const now = norm(apply(Q, apply(We, axis)));
     const Qe = turnBetween(now, eyeWant, e * behind * eyesFront);
     // the eye's new rotation in its parent (itself turned with the head): its own turn times We^T Q^T Qe Q We
     const De = mul(mul(mul(mul(T(We), T(Q)), Qe), Q), We);
-    pose.push({ index: i, rotation: toAngles(mul(l.bones.get(i)?.anim ?? ID, De)), mode: "set" });
+    pose.push({ index: i, rotation: toAngles(mul(l.bones.get(i)?.animNow ?? ID, De)), mode: "set" });
   });
   if (m === 1) {
     const D = mul(mul(T(W), Q), W);
-    pose.push({ index: rig.head, rotation: toAngles(mul(l.bones.get(rig.head)?.anim ?? ID, D)), mode: "set" });
+    pose.push({ index: rig.head, rotation: toAngles(mul(l.bones.get(rig.head)?.animNow ?? ID, D)), mode: "set" });
   }
   if (!pose.length) return;
   if (actors.setPose(a, pose)) {
     // a bone this aim leaves out is the game's again: forget what was set on it
-    for (const p of l.bones.values()) p.wrote = null;
+    for (const [i, p] of l.bones) if (!pose.some((b) => b.index === i)) p.wrote = [];
     for (const b of pose) {
       const p = l.bones.get(b.index);
-      if (p) p.wrote = fromAngles(b.rotation.yaw, b.rotation.pitch, b.rotation.roll);
+      if (!p) continue;
+      p.wrote.push(fromAngles(b.rotation.yaw, b.rotation.pitch, b.rotation.roll));
+      if (p.wrote.length > WROTE) p.wrote.shift();
     }
     l.posed = true;
+    l.seenFrom = same(Q, asked) ? { ...eye } : null;
     l.mode = m;
   }
 }
@@ -193,7 +267,18 @@ function letGo(l: Looker) {
   if (!l.posed) return;
   try { actors.clearPose(l.info.actor); } catch { /* gone */ }
   l.posed = false;
-  for (const p of l.bones.values()) p.wrote = null;
+  l.turned = l.seenFrom = null;
+  for (const p of l.bones.values()) p.wrote = [];
+}
+
+function attempt(l: Looker, what: () => void) {
+  try {
+    what();
+  } catch (err) {
+    log.warn(`look: ${l.info.file || l.info.type}: ${err}`);
+    if (l.rig) l.rig.head = null;
+    letGo(l);
+  }
 }
 
 /** Each frame: heads and eyes ease toward the camera, or back. Only while the game runs (a held game takes no pose).
@@ -202,45 +287,31 @@ export function step(dt: number, eye: Vec3, running: boolean, speed: number) {
   clock += dt;
   if (!running) return;
   if (mode !== 0 && clock >= findAt) {
-    findAt = clock + 1;
+    findAt = clock + 0.4;
     find(eye);
   }
-  // a few a frame, in turn: one turning, or the camera moved, comes first; one settled is looked at again now and
-  // then (the pose set stands meanwhile), as its body moves under it
-  const n = lookers.length;
-  let aims = 0;
-  turn = n ? (turn + 1) % n : 0;
-  for (let j = 0; j < n; j++) {
-    const l = lookers[(turn + j) % n]!;
-    const leaving = l.leaving;
+  // read in turn, one a frame: first those not read yet, then the one read longest ago
+  const due = [...lookers].filter((l) => l.rig?.head !== null).sort((x, y) => x.readAt - y.readAt).slice(0, READS_A_FRAME);
+  for (const l of due) {
+    const since = clock - l.readAt;
+    l.readAt = clock;
+    attempt(l, () => readBones(l, since));
+  }
+  for (const l of lookers) {
     // a change of kind: ease out what it was doing, then in the new one
-    const goal = mode !== 0 && !leaving && (l.mode === mode || !l.posed) ? 1 : 0;
-    const was = l.amount;
-    l.amount = goal > l.amount ? Math.min(1, l.amount + dt * speed) : Math.max(0, l.amount - dt * speed);
+    const goal = mode !== 0 && !l.leaving && (l.mode === mode || !l.posed) ? 1 : 0;
+    // (one not read yet waits, so its turn starts from where the head is)
+    if (goal === 1 && !l.head) continue;
+    l.amount = goal >= l.amount ? Math.min(1, l.amount + dt * speed) : Math.max(0, l.amount - dt * speed);
     if (l.amount <= 0) {
       letGo(l);
       if (mode !== 0) l.mode = mode;
       continue;
     }
-    const moved = !l.aimedFrom || Math.hypot(eye.x - l.aimedFrom.x, eye.y - l.aimedFrom.y, eye.z - l.aimedFrom.z) > 0.03;
-    if (aims >= AIMS_A_FRAME) continue;
-    // settled: looked at again now and then; the camera moving: at most ten times a second, which a head's ease
-    // hides (every frame would read the skeleton every frame)
-    if (was === l.amount && clock < l.aimAt && (!moved || clock < l.aimAt - 0.25)) continue;
-    aims++;
-    l.aimAt = clock + 0.35;
-    l.aimedFrom = { ...eye };
     const m = goal === 1 ? mode : l.mode;
-    if (m === 0) continue;
-    try {
-      aim(l, eye, l.amount * l.amount * (3 - 2 * l.amount), m);
-    } catch (err) {
-      log.warn(`look: ${l.info.file || l.info.type}: ${err}`);
-      if (l.rig) l.rig.head = null;
-      letGo(l);
-    }
+    if (m !== 0) attempt(l, () => aim(l, eye, l.amount * l.amount * (3 - 2 * l.amount), m, dt));
   }
-  lookers = lookers.filter((l) => l.amount > 0 || (mode !== 0 && !l.leaving));
+  lookers = lookers.filter((l) => l.amount > 0 || l.posed || (mode !== 0 && !l.leaving));
 }
 
 /** Whether any head or eye is turned, or turning. */

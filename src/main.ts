@@ -42,6 +42,7 @@ let barUi: Mounted | null = null;
 let guideUi: Mounted | null = null;
 let toastUi: Mounted | null = null;
 let splashUi: Mounted | null = null;
+let restFrom = 0; // when the camera last moved; 0 once those near it were looked for
 let thawUntil = 0; // a frozen world let run a moment, for heads to turn
 
 // the photo's settings: kept while the game runs, never saved; Photo Mode always opens with the world frozen
@@ -462,6 +463,11 @@ update.on(({ dt }) => {
     applyTime();
     dirty = true;
   }
+  // frozen, and the camera came to rest near someone new: let the world run for them to look too
+  if (restFrom > 0 && clock - restFrom > 0.3 && !shooting) {
+    restFrom = 0;
+    if (frozen && look.wants(pos)) { thaw(0.9); dirty = true; }
+  }
   look.step(dt, pos, !frozen, thawUntil > 0 ? 3 : 1);
   // the prompts follow the controller in hand (PlayStation, Xbox or Nintendo buttons)
   if (pad.device !== "keyboard" && pad.device !== device) {
@@ -527,6 +533,7 @@ update.on(({ dt }) => {
   const f = forward();
   const rx = -Math.cos(yaw), rz = Math.sin(yaw);
   const stepM = MOVE * sp * step;
+  if (Math.hypot(f.x * ly + rx * lx, f.y * ly + vel.up, f.z * ly + rz * lx) * stepM > 0.001) restFrom = clock;
   pos = {
     x: pos.x + (f.x * ly + rx * lx) * stepM,
     y: pos.y + (f.y * ly + vel.up) * stepM,

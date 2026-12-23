@@ -109,7 +109,7 @@ export const TABS: readonly Tab[] = [
       slider("speed", "Camera Speed", "How fast the camera moves and turns.", [1, 2, 3, 4, 5], 3, (v) => `${v}`),
       choice("time", "Time", "Frozen holds the world still. Animated lets the world move (wind, water, characters) while you frame the shot.",
         ["Frozen", "Animated"]),
-      choice("look", "Look at Camera", "Everyone nearby looks into the lens. Head & Eyes turns their heads and eyes; Eyes Only moves just their eyes.",
+      choice("look", "Look at Camera", "Those close to the camera look into the lens. Head & Eyes turns their heads and eyes; Eyes Only moves just their eyes.",
         ["Off", "Head & Eyes", "Eyes Only"]),
     ],
   },
