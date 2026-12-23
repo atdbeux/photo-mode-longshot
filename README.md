@@ -31,8 +31,9 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 - **Diffusion**, a mist filter: the lights glow softly, as in films of the 1970s.
 - **Tilt-Shift**: a sharp band across the picture, blurred above and below, so a real place looks like a miniature
   model. Move the band up or down and choose how strong the blur is. Best from high up, looking down.
-- **Look at Camera** turns everyone nearby to look into the lens, gently. *Head & Eyes* turns their heads as far as a
-  neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways glance.
+- **Look at Camera** turns those within 2 metres of the camera to look into the lens, gently. *Head & Eyes* turns their
+  heads as far as a neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways
+  glance. With time frozen, the world runs for a moment so they can turn, then it is held again.
 - **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,
   so small corrections are precise and never jerky.
 - **Exact aspect ratios and borders**: Fine White, Gallery Black, Instant Film, Gold Line, Cinema Film.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.14.1
+
+Look at Camera:
+
+- **Only those close to the camera** look into the lens: within 2 metres, where it was 18.
+- **Smoother**: heads and eyes turn every frame, and a head never snaps round when the camera passes behind it.
+- **With time frozen**, moving the camera close to someone new and stopping lets the world run for a moment, so they
+  turn too; then it is held again.
+
 ## 1.14.0
 
 - **Tilt-Shift** (Lens tab): a sharp band across the picture, blurred above and below, for the miniature look. Sharp
