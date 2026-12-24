@@ -1,0 +1,17 @@
+# The lens of a cutscene. Longshot keeps an event's own field of view over a camera override's, so the angle is set
+# here, where the game's camera update has just loaded it. Only cameras of the screen's shape, 16:9 (Longshot's own
+# test): portraits and light probes keep theirs.
+format = 1
+
+# the game's own angle, for the script
+[[rule]]
+site = "camera.lens"
+when = [{ field = "camera+0x140:f32", gt = 1.7677 }, { field = "camera+0x140:f32", lt = 1.7878 }]
+capture = { name = "gameLens", values = ["angle"] }
+
+# Photo Mode's in its place, while `below` is above every angle (at 0 no angle is under it: the rule does nothing)
+[[rule]]
+site = "camera.lens"
+when = [{ arg = "angle", lt = "snapshot.below" }, { field = "camera+0x140:f32", gt = 1.7677 }, { field = "camera+0x140:f32", lt = 1.7878 }]
+set = "angle"
+by = "snapshot.angle"

@@ -1,0 +1,16 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "photomode/cutscene-freeze"
+name = "Photo Mode: Cutscene Freeze"
+version = "1.1.0"
+description = "An optional add-on for Photo Mode: holds a cutscene still while Photo Mode is open, and lets its focal length change. It asks the game for its own pause, which Longshot offers mods in play only, so it needs an unsafe permission and a rebuild of the game."
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+permissions = ["state.read", "storage", "hooks.call", "hooks.unsafe"]
+snapshot = { angle = "f32", below = "f32" }
+requires = ["hooks.call"]
+exports = ["hold", "letGo", "lens", "gameLens"]
+
+[game]
+builds = ["*"]

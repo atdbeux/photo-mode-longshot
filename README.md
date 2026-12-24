@@ -14,6 +14,39 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 
 > **For Longshot only.** This mod needs Longshot. It does not work on the Switch, in an emulator or with other ports.
 
+## Two mods, one page
+
+| | **Photo Mode** | **Cutscene Freeze** |
+|---|---|---|
+| What it is | The mod itself | A small optional extra for it |
+| Do I need it? | **Yes** | Only to stop cutscenes |
+| Works on its own? | **Yes** | No, it needs Photo Mode |
+| Unsafe warning? | No | Yes |
+| Rebuilds the game? | No | Yes, usually just once (a few minutes) |
+
+**Not sure? Install only Photo Mode.** You can add Cutscene Freeze any time.
+
+**What changes in a cutscene**
+
+| In a cutscene | Photo Mode alone | With Cutscene Freeze |
+|---|---|---|
+| Free camera, film looks, depth of field, tilt-shift | Yes | Yes |
+| Stop the cutscene | No, it keeps playing | **Yes** |
+| Change the focal length | No | **Yes** |
+
+Outside cutscenes, Photo Mode does everything by itself.
+
+**Why are they separate?** Longshot does not let mods pause a cutscene. Cutscene Freeze gets around that by using the
+game's own pause, which is not one of the things Longshot offers to mods. That has two costs:
+
+- **A warning.** Longshot marks any mod that does this as *unsafe*, because it has full access to the running game and
+  Longshot cannot limit what it does. This one only pauses cutscenes and changes their lens, and all of its code is in
+  [`cutscene-freeze/`](cutscene-freeze) for anyone to read. Accept the warning only if you trust it.
+- **A rebuild.** The link to the game's pause has to be built into the game, so Longshot builds it again. This is not
+  every time you play: just the first time, and after some updates.
+
+Keeping it separate means nobody has to accept either one just to take photos.
+
 ## What it does
 
 ![The Photo Mode panel, Camera tab](docs/images/menu-camera-bridge.jpg)
@@ -41,8 +74,7 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 - **Exact aspect ratios and borders**: Fine White, Gallery Black, Instant Film, Gold Line, Cinema Film.
 - **Opens with the world frozen**, every time. Your settings last until you close the game.
 - **Works in cutscenes** too: the game's HUD and text boxes are hidden. A cutscene keeps playing while you
-  frame it; with the optional **Cutscene Freeze** add-on (a separate mod) it is held still and
-  Focal Length works there too.
+  frame it, unless you add **[Cutscene Freeze](#two-mods-one-page)**.
 - The on-screen prompts show **your own controller's buttons** (PlayStation, Xbox or Nintendo).
 
 The film look, vignette and border are in the photo. The menu, the prompts, the focus point and the composition guide
@@ -52,10 +84,24 @@ never are.
 
 ## Install
 
+### Photo Mode
+
 1. Download `Photo-Mode-for-Longshot-<version>.zip` from the **[latest release](../../releases/latest)** and unzip it.
 2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-longshot-<version>.lsmod`.
    Longshot asks for the mod's permissions (camera, input, HUD, screen effects, screenshots, characters' poses).
 3. In game, press **L3 + R3** together (both sticks in).
+
+### Cutscene Freeze (optional)
+
+Install Photo Mode first. Then:
+
+1. Download `Cutscene-Freeze-<version>.zip` from the same **[latest release](../../releases/latest)** and unzip it.
+2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-cutscene-freeze-<version>.lsmod`.
+3. Read Longshot's warning and accept it ([why there is one](#two-mods-one-page)). Longshot then builds the game again,
+   which takes a few minutes.
+4. In a cutscene, press **L3 + R3**. It stops, and goes on when you leave Photo Mode.
+
+To go back, switch Cutscene Freeze off or remove it. Photo Mode keeps working.
 
 ### Photo Developer (optional, Windows)
 
@@ -114,6 +160,10 @@ page (F1 → Mods → Photo Mode).
 - Tested on Windows 11 with an RTX 3060, in SDR. HDR output has not been tested.
 
 ## Building from source
+
+Cutscene Freeze is a mod of its own, in [`cutscene-freeze/`](cutscene-freeze): the same commands work from that folder
+(it has no shaders). `mod check` and `mod pack` read every folder inside a mod, so run Photo Mode's from a copy without
+`cutscene-freeze`.
 
 With Longshot installed, from this folder:
 

@@ -1,0 +1,20 @@
+# The game's own two functions this add-on calls: its pause manager's request and release of a pause type. Each takes
+# only the type's name hash and counts it. Nothing in the game's code is changed. In a game version without an entry
+# here, each is found by its signature, exactly once, or the add-on stays off.
+format = 1
+
+[[function]]
+name = "pauseRequest"
+doc = "The pause manager counts one more request of a pause type, by its name's hash"
+signature_offset = 0x78
+signature = "5280002a 52800022 1a9f3168 8b081528 91007109 b82a0133"
+args = ["w0:u32:type"]
+builds.e0f3ccfa = { fn = "f_80b1b980" }
+
+[[function]]
+name = "pauseRelease"
+doc = "The pause manager counts one request less of a pause type, never below none"
+signature_offset = 0x88
+signature = "7200793f 9100710b 1a9f07ea 4b0a012a 88b37d6a"
+args = ["w0:u32:type"]
+builds.e0f3ccfa = { fn = "f_80b1ba70" }
