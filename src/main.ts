@@ -358,9 +358,9 @@ function render() {
   if (!open) return;
   const k = {};
   if (menuShown && !control) {
-    const panel = h(Panel, { tab, row, values, frozen: !!frozen || thawUntil > 0, device, keys: k });
+    const panel = h(Panel, { tab, row, values, device, keys: k });
     if (panelUi?.isMounted) panelUi.update(panel);
-    else panelUi = mount(panel, { surface: "hud", region: "left", id: "photo-panel", margin: 56, hideWithGame: false });
+    else panelUi = mount(panel, { surface: "hud", region: "top-left", id: "photo-panel", margin: 0, hideWithGame: false });
   } else if (panelUi) {
     panelUi.unmount();
     panelUi = null;
@@ -370,7 +370,7 @@ function render() {
     barDrawn = barKey;
     const bar = h(ControlsBar, { device, keys: k, panel: menuShown, control });
     if (barUi?.isMounted) barUi.update(bar);
-    else barUi = mount(bar, { surface: "hud", region: "bottom-right", id: "photo-controls", margin: 40, hideWithGame: false });
+    else barUi = mount(bar, { surface: "hud", region: "bottom-right", id: "photo-controls", margin: 0, hideWithGame: false });
   }
   if (values.dof === 1 && !control) {
     const focusKey = `${values.focusMode}`;

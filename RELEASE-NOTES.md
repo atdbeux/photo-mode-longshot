@@ -1,4 +1,4 @@
-<!-- Paste this as the GitHub release's description for v1.17.0, and attach Photo-Mode-for-Longshot-1.17.0.zip and Cutscene-Freeze-1.1.0.zip -->
+<!-- Paste this as the GitHub release's description for v1.18.0, and attach Photo-Mode-for-Longshot-1.18.0.zip and Cutscene-Freeze-1.1.0.zip -->
 
 A console-style Photo Mode for **Longshot** (Ocarina of Time, Switch 2 recompilation). Press **L3 + R3** in game.
 A controller is required.
@@ -7,7 +7,7 @@ A controller is required.
 
 | File | What it is | Do I need it? |
 |---|---|---|
-| **Photo-Mode-for-Longshot-1.17.0.zip** | The Photo Mode | **Yes** |
+| **Photo-Mode-for-Longshot-1.18.0.zip** | The Photo Mode | **Yes** |
 | **Cutscene-Freeze-1.1.0.zip** | An extra that stops cutscenes for your photo | Optional. Needs Photo Mode |
 
 **Not sure? Get only the first one.** It does everything outside cutscenes, and it opens in cutscenes too, but they keep
@@ -17,19 +17,18 @@ playing.
 of that, Longshot shows an *unsafe* warning and builds the game again, which takes a few minutes, usually just once. It is
 separate so that nobody has to do either just to take photos.
 
-### New in 1.17.0
-- **Control Link** (Camera tab): walk Link into place while the camera stays where you left it. Press L3 + R3 to go back
-  to the camera. Not in cutscenes.
-- **Stop a cutscene** and take your time with the photo, with Cutscene Freeze.
-- **Focal Length in cutscenes**, also with Cutscene Freeze. Longer lenses blur the background more there too.
-- Focal Length at 300 mm now works; before, it changed nothing.
+### New in 1.18.0
+- **A new menu that looks like the game's own**: parchment and wood, golden rows, the game's lettering and the white
+  frame round the setting you are on. The button prompts and messages match.
+- **Easier to read**: larger text with a soft shadow, and a slider's number always on a dark ground.
+- Settings with two choices, such as Off and On, show both side by side.
 
-Photo Developer has not changed since 1.14.0.
+Cutscene Freeze and Photo Developer have not changed. If you already have Cutscene Freeze 1.1.0, keep it.
 
 ### Install
 **Photo Mode**
-1. Download **Photo-Mode-for-Longshot-1.17.0.zip** below and unzip it.
-2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-longshot-1.17.0.lsmod`.
+1. Download **Photo-Mode-for-Longshot-1.18.0.zip** below and unzip it.
+2. In Longshot: **Mods → Add mods → Add a file**, and pick `photo-mode-longshot-1.18.0.lsmod`.
 3. Optional (Windows): run `Photo Developer/Install Photo Developer.bat` to crop each photo to its exact aspect ratio.
 
 **Cutscene Freeze** (optional, after Photo Mode)

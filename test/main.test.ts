@@ -24,13 +24,23 @@ async function tap(game: Parameters<Extract<Tests[string], Function>>[0], button
   await game.frames(1);
 }
 
+/** The side of a switch that is lit: its label's text is followed by its two sides, the other one dim. */
+function chosen(game: Parameters<Extract<Tests[string], Function>>[0], label: string): string | undefined {
+  const all = game.ui.nodes("hud").filter((n) => n.kind === "Text");
+  // (a text's last copy is the text itself, the ones before it its shadow)
+  const texts = all.filter((n, i) => n.text !== all[i + 1]?.text);
+  const at = texts.findIndex((n) => n.text === label);
+  const ink = String(game.ui.look(texts[at]!).color);
+  return texts.slice(at + 1, at + 3).find((n) => String(game.ui.look(n).color) === ink)?.text ?? undefined;
+}
+
 export default {
   "L3 + R3 opens Photo Mode: camera, pause, menu and effects": async (game, assert) => {
     await inPlay(game);
     await openPhotoMode(game);
     assert.equal(game.camera.view?.overridden, true, "the camera is Photo Mode's");
     assert.equal(game.state().mode, "paused", "the world is frozen");
-    assert.match(game.ui.text(), /PHOTO MODE/, "the panel is drawn");
+    assert.match(game.ui.text(), /Photo Mode/, "the panel is drawn");
     assert.match(game.ui.text(), /Focal Length/);
     assert.ok(game.gfx.effects.length >= 1, "the grade effect runs");
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
@@ -88,11 +98,11 @@ export default {
     await openPhotoMode(game);
     for (let i = 0; i < 3; i++) await tap(game, "dpadDown");
     await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Time\s+Animated/);
+    assert.equal(chosen(game, "Time"), "Animated");
     await tap(game, "b");
     await game.frames(3);
     await openPhotoMode(game);
-    assert.match(game.ui.text(), /Time\s+Frozen/);
+    assert.equal(chosen(game, "Time"), "Frozen");
     assert.equal(game.state().mode, "paused", "frozen");
     await tap(game, "b");
     await game.frames(3);
@@ -104,8 +114,8 @@ export default {
     await game.frames(2);
     await openPhotoMode(game);
     assert.equal(game.camera.view?.overridden, true, "the camera is Photo Mode's");
-    assert.match(game.ui.text(), /PHOTO MODE/);
-    assert.match(game.ui.text(), /Time\s+Animated/, "a cutscene cannot be frozen");
+    assert.match(game.ui.text(), /Photo Mode/);
+    assert.equal(chosen(game, "Time"), "Animated", "a cutscene cannot be frozen");
     assert.match(game.ui.text(), /Cutscenes can't be frozen/);
     assert.ok(game.hudHidden, "the game's HUD is hidden");
     await tap(game, "b");
@@ -125,7 +135,7 @@ export default {
     await game.frames(2);
     await openPhotoMode(game);
     await game.frames(90);
-    assert.match(game.ui.text(), /Time\s+Frozen/);
+    assert.equal(chosen(game, "Time"), "Frozen");
     assert.ok(count("hold") >= 4, `asked again and again: ${count("hold")}`);
     assert.equal(count("letGo"), 0);
     await tap(game, "b");
@@ -144,7 +154,7 @@ export default {
     await game.frames(2);
     await openPhotoMode(game);
     await game.frames(20);
-    assert.match(game.ui.text(), /Time\s+Animated/);
+    assert.equal(chosen(game, "Time"), "Animated");
     assert.match(game.ui.text(), /Cutscenes can't be frozen/);
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
@@ -175,11 +185,11 @@ export default {
     await tap(game, "dpadRight");
     await tap(game, "r");
     await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Depth of Field\s+On/);
+    assert.equal(chosen(game, "Depth of Field"), "On");
     const dof = game.gfx.effects.find((e) => e.shader.includes("dof"));
     assert.equal(dof?.params.focalMM?.[0], 60, "it blurs as the lens in use");
     for (let i = 0; i < 4; i++) await tap(game, "dpadDown");
-    while (!/Tilt-Shift\s+On/.test(game.ui.text())) {
+    while (!(chosen(game, "Tilt-Shift") === "On")) {
       await tap(game, "dpadUp");
       await tap(game, "dpadRight");
       if (game.gfx.effects.some((e) => e.shader.includes("tiltshift"))) break;
@@ -201,7 +211,7 @@ export default {
     await game.frames(60);
     const at = { ...game.camera.view!.position };
     for (let i = 0; i < 5; i++) await tap(game, "dpadDown");
-    assert.match(game.ui.text(), /Control Link\s+Off/);
+    assert.equal(chosen(game, "Control Link"), "Off");
     game.input.setPad({ buttons: { dpadRight: true } });
     await game.frames(3);
     assert.equal(game.state().mode, "play", "the world runs");
@@ -219,7 +229,7 @@ export default {
     game.input.setPad({ buttons: { a: false }, left: { x: 0, y: 0 } });
     await openPhotoMode(game); // (L3 + R3)
     assert.equal(game.state().mode, "paused", "frozen again");
-    assert.match(game.ui.text(), /Control Link\s+Off/);
+    assert.equal(chosen(game, "Control Link"), "Off");
     for (const k of ["x", "y", "z"] as const) assert.ok(Math.abs(game.camera.view!.position[k] - at[k]) < 1e-3, `where it was: ${k}`);
     game.input.setPad({ buttons: { a: true } });
     await game.frames(2);
@@ -260,9 +270,9 @@ export default {
     await openPhotoMode(game);
     await tap(game, "r");
     await tap(game, "dpadDown");
-    assert.match(game.ui.text(), /Tilt-Shift\s+Off/);
+    assert.equal(chosen(game, "Tilt-Shift"), "Off");
     await tap(game, "dpadRight");
-    assert.match(game.ui.text(), /Tilt-Shift\s+On/);
+    assert.equal(chosen(game, "Tilt-Shift"), "On");
     assert.match(game.ui.text(), /Sharp Band\s+Middle/);
     const fx = game.gfx.effects.find((e) => e.shader.includes("tiltshift"));
     assert.ok(fx, "the tilt-shift effect runs");
@@ -294,7 +304,7 @@ export default {
     game.input.tapKey("F6");
     await game.frames(3);
     assert.notEqual(game.camera.view?.overridden, true, "the camera is the game's");
-    assert.doesNotMatch(game.ui.text(), /PHOTO MODE/);
+    assert.doesNotMatch(game.ui.text(), /Photo Mode/);
   },
 
   "A takes the photo and stays in Photo Mode": async (game, assert) => {
@@ -316,7 +326,7 @@ export default {
     assert.equal(game.camera.view?.overridden, false);
     assert.notEqual(game.state().mode, "paused");
     assert.equal(game.gfx.effects.length, 0, "no effect left");
-    assert.doesNotMatch(game.ui.text(), /PHOTO MODE/, "the panel is gone");
+    assert.doesNotMatch(game.ui.text(), /Photo Mode/, "the panel is gone");
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 } satisfies Tests;

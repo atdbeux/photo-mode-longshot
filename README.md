@@ -4,10 +4,10 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 (Nintendo Switch 2). Freeze the moment, frame it with a free camera, shape it like a real camera, and save it.
 
 <p align="center">
-  <img src="docs/images/photo-link-navi.jpg" width="24%" alt="Link and Navi in Hyrule Field">
+  <img src="docs/images/photo-ocarina.jpg" width="24%" alt="Young Link playing the ocarina">
+  <img src="docs/images/photo-ranch-sunset.jpg" width="24%" alt="Young Link running towards the ranch at sunset">
+  <img src="docs/images/photo-owl-death-mountain.jpg" width="24%" alt="The owl carrying Link past Death Mountain">
   <img src="docs/images/photo-epona-death-mountain.jpg" width="24%" alt="Link on Epona before Death Mountain">
-  <img src="docs/images/photo-epona-bw.jpg" width="24%" alt="Link riding Epona, in black and white">
-  <img src="docs/images/photo-death-mountain-night.jpg" width="24%" alt="Death Mountain at night">
 </p>
 
 **[⬇ Download the latest release](../../releases/latest)** · Press **L3 + R3** in game · **A controller is required**
@@ -49,7 +49,7 @@ Keeping it separate means nobody has to accept either one just to take photos.
 
 ## What it does
 
-![The Photo Mode panel, Camera tab](docs/images/menu-camera-bridge.jpg)
+![The Photo Mode menu, Camera tab](docs/images/menu-camera.jpg)
 
 | Tab | Settings |
 |---|---|
@@ -58,6 +58,8 @@ Keeping it separate means nobody has to accept either one just to take photos.
 | **Film** | 15 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration, Diffusion |
 | **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide |
 
+- **Looks like part of the game**: the menu follows the style of the game's own, down to the lettering. The artwork is
+  the mod's own; the font and one small ornament are read from your copy of the game, never included here.
 - **15 film looks**, after the most loved film stocks and grades: Portrait 400, Chrome 64, Velvet 50, Reportage,
   Tungsten 800 (with halation), Gold 200, Superia 400, Ektar 100, Bleach Bypass, Teal & Orange, Three-Strip,
   Pan 50, Instant, **Satie** (a Paris-around-1900 glass-plate portrait) and **Infrared** (leaves red, skies deep blue).
@@ -80,7 +82,9 @@ Keeping it separate means nobody has to accept either one just to take photos.
 The film look, vignette and border are in the photo. The menu, the prompts, the focus point and the composition guide
 never are.
 
-![The Film tab](docs/images/menu-film-forest.jpg)
+![The Film tab, with Ektar 100](docs/images/menu-film-ektar.jpg)
+
+![The Film tab, with Satie and a 4:5 frame](docs/images/menu-film-satie.jpg)
 
 ## Install
 
@@ -141,13 +145,17 @@ page (F1 → Mods → Photo Mode).
 ## Gallery
 
 <p align="center">
-  <img src="docs/images/photo-navi-bw.jpg" width="24%" alt="Link and Navi in the grass, in black and white">
-  <img src="docs/images/photo-run-bw.jpg" width="24%" alt="Link running, in black and white">
-  <img src="docs/images/photo-ranch-hand.jpg" width="24%" alt="A ranch hand resting in the barn">
-  <img src="docs/images/photo-barn.jpg" width="24%" alt="Inside the barn">
+  <img src="docs/images/photo-owl-flight.jpg" width="19%" alt="The owl carrying Link over the cliffs">
+  <img src="docs/images/photo-stalchild-fight.jpg" width="19%" alt="Young Link fighting a Stalchild at night">
+  <img src="docs/images/photo-stalchild.jpg" width="19%" alt="A Stalchild against the night sky">
+  <img src="docs/images/photo-link-navi.jpg" width="19%" alt="Link and Navi in Hyrule Field">
+  <img src="docs/images/photo-death-mountain-night.jpg" width="19%" alt="Death Mountain at night">
+  <img src="docs/images/photo-epona-bw.jpg" width="19%" alt="Link riding Epona, in black and white">
+  <img src="docs/images/photo-navi-bw.jpg" width="19%" alt="Link and Navi in the grass, in black and white">
+  <img src="docs/images/photo-run-bw.jpg" width="19%" alt="Link running, in black and white">
+  <img src="docs/images/photo-ranch-hand.jpg" width="19%" alt="A ranch hand resting in the barn">
+  <img src="docs/images/photo-barn.jpg" width="19%" alt="Inside the barn">
 </p>
-
-![Epona on the path, Camera tab](docs/images/menu-camera-epona.jpg)
 
 ## Notes
 

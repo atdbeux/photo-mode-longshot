@@ -1,107 +1,121 @@
-// Photo Mode's screens, in the manner of the PS5's first-party photo modes: a slim dark column on the left (tabs on
-// top, one setting a row, its value on the right with a hairline slider, the setting's help at the foot), a quiet bar
-// of button prompts at the bottom right, toasts at the top. Button glyphs are drawn, not typed, so every controller's
-// shapes show whatever the font has. All of it is on the HUD: never in a saved photo.
+// Photo Mode's screens, in the manner of the game's own menus: a parchment header with the tabs on it, a wooden panel of
+// plates (a setting's name on the left, its value in a dark well on the right), the chosen value in the white frame with
+// the blue light, the setting's help at the foot, and a dark bar of button prompts in the corner. The art is Photo Mode's
+// own (images/, drawn by tools/ui-art/make-ui.py); the separator's knot is the game's, read from the player's copy, as its
+// font is. Button glyphs are drawn, not typed, so every controller's shapes show whatever the font has. All of it is on
+// the HUD: never in a saved photo.
 
 import type { PadDevice } from "longshot";
-import { Box, Canvas, Icon, Text, h, measure, screen, styles, type Draw, type IconName, type UiNode } from "longshot/ui";
-import { BORDER_INSETS, FILTER_HELP, TABS, ratioOf, share, visibleOptions, type Values } from "./options.ts";
+import { Box, Canvas, Icon, Image, Text, h, measure, screen, styles, type Color, type Draw, type StyleRef, type IconName, type UiNode } from "longshot/ui";
+import { BORDER_INSETS, FILTER_HELP, TABS, ratioOf, share, visibleOptions, type Option, type Values } from "./options.ts";
 
 // ---- palette ----
 
-const INK = "#f2eee6";
-const SOFT = "#b9b4aa";
-const DIM = "#7d796f";
+const INK = "#fcf7df";
+const DIM = "#948c73"; // the side of a switch that is not chosen
+const SOFT = "#f1e8cd";
+const SHADE = "#1408008c"; // a text's shadow
+const WORN = "#8a6f40";
 const GOLD = "#d9bd74";
-const GLASS = "#0b0d10e0";
-const LINE = "#ffffff17";
-const KEY_FILL = "#ece7dc";
-const KEY_INK = "#16181b";
+const KEY_FILL = "#fffae4";
+const KEY_INK = "#1f1b12";
 
-const PANEL_W = 456;
-const ROW_H = 50;
-const CHROME_H = 217; // the panel without its rows: title, tabs, the two rules and the help
-const ROW_SLIDER_H = 62;
-/** The tallest tab's rows, every one of its settings shown. */
-const ROWS_H = 16 + Math.max(...TABS.map((t) => t.options.reduce((n, o) => n + (o.kind === "slider" ? ROW_SLIDER_H : ROW_H), 0)));
-const PAD_X = 30;
+// ---- the panel's places, in virtual px (as its art is drawn) ----
+
+const PANEL_W = 570;
+const HEADER_W = 630; // the parchment, wider than the panel by its curls
+const OVER = (HEADER_W - PANEL_W) / 2;
+const LEFT = 26; // from the screen's left edge to the parchment
+const ROWS_Y = 146;
+const ROW_W = 530;
+const ROW_H = 46;
+const ROW_STEP = 54;
+const ROW_X = OVER + (PANEL_W - ROW_W) / 2;
+const WELL_X = 275; // the value's well in its plate
+const WELL_W = 252;
+const FILL = { x: 277, y: 6, w: 248, h: 34 };
+const GAUGE_W = 140; // a slider's bar; its number stands on the dark beside it, never on the bar
+const CURSOR = { pad: 22, w: 298, h: 86 };
+const KNOT_H = 34;
+const HELP_H = 136; // room for four lines, so the panel changes length only with its rows
+const TAB_X = 62;
+const TAB_W = (HEADER_W - 2 * TAB_X) / TABS.length;
+
+const art = (name: string) => `images/${name}.png`;
+
+// The game's menus are set in Cetra. Of the game's fonts, Longshot takes the one nearest a text's weight: Cetra is its
+// 500 (400 and 600 or more are Clarimo).
+const CETRA = 500;
 
 const s = styles({
+  hanger: { size: { width: LEFT + HEADER_W, height: 960 }, font: "game" },
   panel: {
-    flexDirection: "column", size: { width: PANEL_W }, background: GLASS, borderRadius: 6, overflow: "clip",
-    boxShadow: { y: 12, blur: 40, color: "#00000066" },
-    enter: { opacity: [0, 1], translate: [{ x: -24 }, { x: 0 }], duration: 0.28, easing: "ease-out" },
-    exit: { opacity: [1, 0], translate: [{ x: 0 }, { x: -24 }], duration: 0.18, easing: "ease-in" },
+    position: "absolute", inset: { left: LEFT, top: 0 }, size: { width: HEADER_W, height: 960 }, color: INK,
+    enter: { opacity: [0, 1], translate: [{ y: -30 }, { y: 0 }], duration: 0.26, easing: "ease-out" },
+    exit: { opacity: [1, 0], translate: [{ y: 0 }, { y: -30 }], duration: 0.18, easing: "ease-in" },
   },
-  header: {
-    flexDirection: "row", justifyContent: "spaceBetween", alignItems: "center",
-    padding: { left: PAD_X, right: PAD_X, top: 24, bottom: 18 },
+  back: { position: "absolute", inset: { left: 0, top: 0 }, size: { width: HEADER_W, height: 960 } },
+  title: {
+    position: "absolute", inset: { left: 0, top: 13 }, size: { width: HEADER_W, height: 40 },
+    alignItems: "center", justifyContent: "center",
   },
-  title: { font: "game", fontSize: 21, letterSpacing: 3.5, color: INK },
-  status: { flexDirection: "row", alignItems: "center", gap: 7 },
-  statusText: { fontSize: 12, letterSpacing: 2, color: SOFT },
-  statusDot: { size: { width: 6, height: 6 }, borderRadius: 3 },
+  titleText: { fontSize: 33, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
   tabs: {
-    flexDirection: "row", alignItems: "center", justifyContent: "spaceBetween", gap: 10,
-    padding: { left: 18, right: 18 }, size: { height: 48 },
+    position: "absolute", inset: { left: 0, top: 62 }, size: { width: HEADER_W, height: 44 }, flexDirection: "row",
+    alignItems: "center",
   },
-  tabList: { flexDirection: "row", flexGrow: 1, justifyContent: "spaceBetween", alignItems: "stretch", size: { height: 48 }, padding: { left: 4, right: 4 } },
-  tab: { flexDirection: "column", alignItems: "center", justifyContent: "spaceBetween", padding: { top: 15 } },
-  tabText: { fontSize: 12, letterSpacing: 1.5, color: DIM, textWrapMode: "noWrap" },
-  tabTextOn: { color: INK, fontWeight: "bold" },
-  tabBar: { size: { width: 28, height: 2 }, borderRadius: 1, background: "transparent" },
-  tabBarOn: { background: GOLD },
-  rule: { size: { height: 1 }, background: LINE },
-  // the panel hangs from a fixed top (where the tallest tab's panel starts), so the title and tabs never move when a
-  // tab is shorter: only its foot does
-  hanger: { flexDirection: "column", justifyContent: "flexStart", size: { width: PANEL_W, height: ROWS_H + CHROME_H } },
-  rows: { flexDirection: "column", padding: { top: 8, bottom: 8 } },
-  row: { flexDirection: "column", justifyContent: "center", padding: { left: PAD_X, right: PAD_X - 6 }, size: { height: ROW_H } },
-  rowSlider: { size: { height: ROW_SLIDER_H } },
-  rowOn: { background: "#ffffff0d" },
-  accent: { position: "absolute", inset: { left: 0, top: 10, bottom: 10 }, size: { width: 3 }, background: GOLD, borderRadius: 2 },
-  line: { flexDirection: "row", justifyContent: "spaceBetween", alignItems: "center" },
-  label: { fontSize: 16, color: SOFT, textWrapMode: "noWrap" },
-  labelOn: { color: INK },
-  value: { flexDirection: "row", alignItems: "center", gap: 6 },
-  valueText: { fontSize: 16, color: INK, fontVariantNumeric: "tabular", textWrapMode: "noWrap" },
-  valueTextOn: { color: GOLD },
-  chevron: { fontSize: 13, color: GOLD },
-  chevronOff: { fontSize: 13, color: "transparent" },
-  track: {
-    flexDirection: "row", size: { height: 2 }, background: "#ffffff1c", borderRadius: 1,
-    margin: { top: 9, right: 6 }, overflow: "clip",
-  },
-  fill: { size: { height: 2 }, background: "#ffffff70" },
-  fillOn: { background: GOLD },
-  // the help has room for three lines, so the panel changes length only with its rows
-  help: { padding: { left: PAD_X, right: PAD_X, top: 14, bottom: 20 }, size: { height: 98 } },
-  helpText: { fontSize: 14, lineHeight: 1.45, color: SOFT },
+  tabKey: { size: { width: TAB_X }, alignItems: "center", justifyContent: "center" },
+  tab: { size: { width: TAB_W }, alignItems: "center", justifyContent: "center" },
+  tabText: { fontSize: 26, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
+  row: { position: "absolute", size: { width: ROW_W, height: ROW_H }, flexDirection: "row", alignItems: "center" },
+  label: { size: { width: WELL_X }, padding: { left: 16, top: 3 } },
+  labelText: { fontSize: 25, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
+  well: { size: { width: WELL_W }, padding: { top: 3 }, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  number: { size: { width: WELL_W }, padding: { left: GAUGE_W + 4, top: 3 }, alignItems: "center", justifyContent: "center" },
+  side: { size: { width: WELL_W / 2 }, alignItems: "center", justifyContent: "center" },
+  valueText: { fontSize: 25, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
+  valueOff: { color: DIM },
+  help: { position: "absolute", size: { width: ROW_W - 16 }, flexDirection: "column" },
+  helpText: { fontSize: 23, fontWeight: CETRA, lineHeight: 1.3, color: SOFT },
+  // the prompts, in the corner as the game's are
   bar: {
-    flexDirection: "row", alignItems: "center", gap: 22, background: "#0b0d10b8", borderRadius: 999,
-    padding: { left: 20, right: 22, top: 9, bottom: 9 },
+    flexDirection: "row", alignItems: "center", gap: 34, font: "game", size: { height: 62 },
+    padding: { left: 110, right: 42 },
     enter: { opacity: [0, 1], duration: 0.25 }, exit: { opacity: [1, 0], duration: 0.15 },
   },
-  hint: { flexDirection: "row", alignItems: "center", gap: 8 },
-  hintText: { fontSize: 14, color: INK, textWrapMode: "noWrap" },
+  fill: { position: "absolute", inset: { left: 0, top: 0, right: 0, bottom: 0 } },
+  hint: { flexDirection: "row", alignItems: "center", gap: 10 },
+  hintText: { fontSize: 26, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
   toast: {
-    flexDirection: "row", alignItems: "center", gap: 10, background: GLASS, borderRadius: 999,
-    padding: { left: 18, right: 22, top: 10, bottom: 10 },
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, font: "game",
+    size: { width: 780, height: 64 },
     enter: { opacity: [0, 1], translate: [{ y: -12 }, { y: 0 }], duration: 0.22, easing: "ease-out" },
     exit: { opacity: [1, 0], duration: 0.3 },
   },
-  toastIcon: { fontSize: 16, color: GOLD },
-  toastText: { fontSize: 15, color: INK, textWrapMode: "noWrap" },
+  toastIcon: { fontSize: 20, color: GOLD },
+  toastText: { fontSize: 25, fontWeight: CETRA, color: INK, textWrapMode: "noWrap" },
   splash: {
-    flexDirection: "column", alignItems: "center", gap: 14,
+    size: { width: 860, height: 220 }, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6,
+    font: "game",
     enter: { opacity: [0, 1], scale: [1.04, 1], duration: 0.4, easing: "ease-out" },
     exit: { opacity: [1, 0], duration: 0.45 },
   },
-  splashTitle: { font: "game", fontSize: 46, letterSpacing: 10, color: INK },
-  splashRule: { size: { width: 140, height: 1 }, background: GOLD },
-  splashSub: { fontSize: 13, letterSpacing: 5, color: SOFT },
-  keyCap: { fontSize: 12, fontWeight: "bold" },
+  splashTitle: { fontSize: 68, fontWeight: CETRA, color: INK },
+  splashSub: { fontSize: 29, fontWeight: CETRA, color: SOFT },
+  shade: { position: "absolute", inset: { left: 0, top: 0, right: 0, bottom: 0 }, color: SHADE },
+  shadeLeft: { translate: { x: -1, y: 1 } },
+  shadeRight: { translate: { x: 1, y: 1 } },
+  shadeUnder: { translate: { x: 0, y: 2 } },
+  keyCap: { fontSize: 14, fontWeight: "bold" },
 });
+
+/** A text over its shadow, soft and close as the game's: dark copies of it a pixel or two away. */
+function Shaded(p: { style: StyleRef; text: string }): UiNode {
+  return h(Box, {},
+    ...[s.shadeLeft, s.shadeRight, s.shadeUnder].map((at, i) => h(Text, { key: i, style: [p.style, s.shade, at] }, p.text)),
+    h(Text, { key: "ink", style: p.style }, p.text),
+  );
+}
 
 // ---- the buttons ----
 
@@ -124,7 +138,7 @@ function familyOf(device: PadDevice): Family {
   return "nintendo";
 }
 
-const GLYPH_H = 26;
+const GLYPH_H = 32;
 
 function keyText(k: string): string {
   const named: Record<string, string> = { Backspace: "Bksp", PageUp: "PgUp", PageDown: "PgDn" };
@@ -136,7 +150,7 @@ function glyphWidth(f: Family, b: Btn, keys: Keys): number {
     const t = keyText(keys[b] ?? "?");
     return Math.max(GLYPH_H, Math.ceil(measure(t, s.keyCap).width) + 16);
   }
-  if (b === "l" || b === "r" || b === "zl" || b === "zr") return 36;
+  if (b === "l" || b === "r" || b === "zl" || b === "zr") return 34;
   return GLYPH_H;
 }
 
@@ -147,45 +161,49 @@ function drawGlyph(d: Draw, f: Family, b: Btn, keys: Keys, w: number): void {
     d.text(t, { x: cx, y: cy - m.height / 2, size, weight: "bold", color, align: "center" });
   };
   if (f === "keys") {
-    d.rect({ x: 0.75, y: 1.75, w: w - 1.5, h: GLYPH_H - 3.5, radius: 5, fill: "#ffffff12", stroke: "#ffffffb0", lineWidth: 1.5 });
-    centred(keyText(keys[b] ?? "?"), 12, INK);
+    d.rect({ x: 1, y: 2, w: w - 2, h: GLYPH_H - 4, radius: 6, fill: KEY_FILL });
+    centred(keyText(keys[b] ?? "?"), 14, KEY_INK);
     return;
   }
   if (b === "dpad") {
-    d.rect({ x: cx - 11, y: cy - 4, w: 22, h: 8, radius: 2, fill: KEY_FILL });
-    d.rect({ x: cx - 4, y: cy - 11, w: 8, h: 22, radius: 2, fill: KEY_FILL });
-    d.circle({ x: cx, y: cy, r: 2, fill: "#9a958b" });
+    d.rect({ x: cx - 13, y: cy - 4.5, w: 26, h: 9, radius: 2, fill: KEY_FILL });
+    d.rect({ x: cx - 4.5, y: cy - 13, w: 9, h: 26, radius: 2, fill: KEY_FILL });
     return;
   }
   if (b === "ls" || b === "rs") {
-    d.circle({ x: cx, y: cy, r: 11.5, stroke: KEY_FILL, lineWidth: 2 });
-    d.circle({ x: cx, y: cy, r: 6.5, fill: "#ffffff22" });
-    centred(b === "ls" ? "L" : "R", 11, INK);
+    // the stick from above, on its foot
+    d.rect({ x: cx - 5, y: cy + 8, w: 10, h: 6, radius: 2, fill: KEY_FILL });
+    d.circle({ x: cx, y: cy - 1, r: 13, fill: KEY_FILL });
+    d.circle({ x: cx, y: cy - 1, r: 10, stroke: KEY_INK, lineWidth: 1.6 });
+    d.text(b === "ls" ? "L" : "R", { x: cx, y: cy - 1 - d.measure("L", { size: 13, weight: "bold" }).height / 2, size: 13,
+      weight: "bold", color: KEY_INK, align: "center" });
     return;
   }
   if (b === "l" || b === "r" || b === "zl" || b === "zr") {
+    // the game's: a round top and a flat foot
     const t = (f === "ps" ? PS : f === "xbox" ? XBOX : NINTENDO)[b] ?? "";
-    d.rect({ x: 1, y: 3, w: w - 2, h: GLYPH_H - 6, radius: 6, fill: KEY_FILL });
-    centred(t, 12, KEY_INK);
+    d.rect({ x: 3, y: 2, w: w - 6, h: 22, radius: 11, fill: KEY_FILL });
+    d.rect({ x: 3, y: 13, w: w - 6, h: 17, radius: 4, fill: KEY_FILL });
+    centred(t, 14, KEY_INK);
     return;
   }
   // a face button
-  d.circle({ x: cx, y: cy, r: 12, fill: KEY_FILL });
+  d.circle({ x: cx, y: cy, r: 14.5, fill: KEY_FILL });
   if (f === "ps") {
     const ink = KEY_INK;
     if (b === "b") { // cross
-      d.line({ x1: cx - 5, y1: cy - 5, x2: cx + 5, y2: cy + 5, color: ink, lineWidth: 2.2 });
-      d.line({ x1: cx + 5, y1: cy - 5, x2: cx - 5, y2: cy + 5, color: ink, lineWidth: 2.2 });
+      d.line({ x1: cx - 6.5, y1: cy - 6.5, x2: cx + 6.5, y2: cy + 6.5, color: ink, lineWidth: 2.4 });
+      d.line({ x1: cx + 6.5, y1: cy - 6.5, x2: cx - 6.5, y2: cy + 6.5, color: ink, lineWidth: 2.4 });
     } else if (b === "a") { // circle
-      d.circle({ x: cx, y: cy, r: 5.5, stroke: ink, lineWidth: 2 });
+      d.circle({ x: cx, y: cy, r: 7, stroke: ink, lineWidth: 2.6 });
     } else if (b === "y") { // square
-      d.rect({ x: cx - 5, y: cy - 5, w: 10, h: 10, stroke: ink, lineWidth: 2 });
+      d.rect({ x: cx - 6, y: cy - 6, w: 12, h: 12, stroke: ink, lineWidth: 2.4 });
     } else { // triangle
-      d.path({ points: [[cx, cy - 6], [cx + 6, cy + 4.5], [cx - 6, cy + 4.5]], closed: true, stroke: ink, lineWidth: 2 });
+      d.path({ points: [[cx, cy - 8], [cx + 7.5, cy + 5], [cx - 7.5, cy + 5]], closed: true, stroke: ink, lineWidth: 2.4 });
     }
     return;
   }
-  centred((f === "xbox" ? XBOX : NINTENDO)[b] ?? "", 13, KEY_INK);
+  centred((f === "xbox" ? XBOX : NINTENDO)[b] ?? "", 17, KEY_INK);
 }
 
 export function Glyph(p: { device: PadDevice; b: Btn; keys: Keys }): UiNode {
@@ -200,7 +218,6 @@ export interface PanelState {
   tab: number;
   row: number;
   values: Values;
-  frozen: boolean;
   device: PadDevice;
   keys: Keys;
 }
@@ -212,58 +229,85 @@ export function Panel(p: PanelState): UiNode {
   const sel = opts[at];
   const help = sel?.id === "filter" ? FILTER_HELP[p.values.filter] ?? sel.help : sel?.help ?? "";
 
-  const rows = opts.map((o, i) => {
-    const on = i === at;
-    const v = p.values[o.id];
-    const children: UiNode[] = [
-      on ? h(Box, { style: s.accent }) : null,
-      h(Box, { style: s.line },
-        h(Text, { style: [s.label, on && s.labelOn] }, o.label),
-        h(Box, { style: s.value },
-          h(Icon, { name: "chevron-left", style: on ? s.chevron : s.chevronOff }),
-          h(Text, { style: [s.valueText, on && s.valueTextOn] }, o.show(v)),
-          h(Icon, { name: "chevron-right", style: on ? s.chevron : s.chevronOff }),
-        ),
-      ),
-    ];
-    if (o.kind === "slider") {
-      children.push(h(Box, { style: s.track },
-        h(Box, { style: [s.fill, on && s.fillOn, { size: { width: `${Math.round(share(o, v) * 1000) / 10}%` } }] })));
+  const foot = ROWS_Y + opts.length * ROW_STEP;
+  const bottom = foot + KNOT_H + HELP_H;
+
+  const onDraw = (d: Draw) => {
+    d.clip({ x: OVER, y: 60, w: PANEL_W, h: bottom - 60 }, (k) => k.image(art("panel"), { x: OVER, y: 60, w: PANEL_W, h: 820, fit: "fill" }));
+    d.line({ x1: OVER + 4, y1: bottom - 1, x2: OVER + PANEL_W - 4, y2: bottom - 1, color: "#6e5231", lineWidth: 2 });
+    d.image(art("header"), { x: 0, y: 0, w: HEADER_W, h: 170, fit: "fill" });
+    d.image(art("tab"), { x: TAB_X + TAB_W * p.tab + 2, y: 46, w: TAB_W - 4, h: 72, fit: "fill" });
+    opts.forEach((o, i) => drawRow(d, o, p.values[o.id], ROW_X, ROWS_Y + i * ROW_STEP));
+    if (at >= 0) {
+      d.image(art("cursor"), { x: ROW_X + WELL_X - 1.5 - CURSOR.pad, y: ROWS_Y + at * ROW_STEP + 2 - CURSOR.pad,
+        w: CURSOR.w, h: CURSOR.h, fit: "fill" });
     }
-    return h(Box, { key: o.id, style: [s.row, o.kind === "slider" && s.rowSlider, on && s.rowOn] }, ...children);
-  });
+    knot(d, HEADER_W / 2, foot + KNOT_H / 2 - 4, ROW_W - 40, WORN);
+  };
 
   return h(Box, { style: s.hanger }, h(Box, { style: s.panel },
-    h(Box, { style: s.header },
-      h(Text, { style: s.title }, "PHOTO MODE"),
-      h(Box, { style: s.status },
-        h(Box, { style: [s.statusDot, { background: p.frozen ? "#8fb4ff" : "#8fd19e" }] }),
-        h(Text, { style: s.statusText }, p.frozen ? "FROZEN" : "LIVE"),
-      ),
-    ),
+    h(Canvas, { style: s.back, onDraw }),
+    h(Box, { style: s.title }, h(Shaded, { style: s.titleText, text: "Photo Mode" })),
     h(Box, { style: s.tabs },
-      h(Glyph, { device: p.device, b: "l", keys: p.keys }),
-      h(Box, { style: s.tabList },
-        ...TABS.map((t, i) => h(Box, { key: t.id, style: s.tab },
-          h(Text, { style: [s.tabText, i === p.tab && s.tabTextOn] }, t.title.toUpperCase()),
-          h(Box, { style: [s.tabBar, i === p.tab && s.tabBarOn] }),
-        )),
-      ),
-      h(Glyph, { device: p.device, b: "r", keys: p.keys }),
+      h(Box, { style: s.tabKey }, h(Glyph, { device: p.device, b: "l", keys: p.keys })),
+      ...TABS.map((t) => h(Box, { key: t.id, style: s.tab }, h(Shaded, { style: s.tabText, text: t.title }))),
+      h(Box, { style: s.tabKey }, h(Glyph, { device: p.device, b: "r", keys: p.keys })),
     ),
-    h(Box, { style: s.rule }),
-    h(Box, { style: s.rows }, ...rows),
-    h(Box, { style: s.rule }),
-    h(Box, { style: s.help }, h(Text, { style: s.helpText }, help)),
+    ...opts.map((o, i) => h(Box, { key: o.id, style: [s.row, { inset: { left: ROW_X, top: ROWS_Y + i * ROW_STEP } }] },
+      h(Box, { style: s.label }, h(Shaded, { style: s.labelText, text: o.label })),
+      isSwitch(o)
+        ? h(Box, { style: s.well }, ...o.steps.map((v) => h(Box, { key: v, style: s.side },
+          v === p.values[o.id] ? h(Shaded, { style: s.valueText, text: o.show(v) })
+            : h(Text, { style: [s.valueText, s.valueOff] }, o.show(v)))))
+        : h(Box, { style: o.kind === "slider" ? s.number : s.well },
+          h(Shaded, { style: s.valueText, text: o.show(p.values[o.id]) })),
+    )),
+    h(Box, { style: [s.help, { inset: { left: ROW_X + 8, top: foot + KNOT_H } }] }, h(Shaded, { style: s.helpText, text: help })),
   ));
+}
+
+/** A choice of two, both shown side by side as the game shows its On and Off. */
+function isSwitch(o: Option): boolean {
+  return o.kind === "choice" && o.steps.length === 2;
+}
+
+/** A setting's plate and its value's fill: a switch's chosen half, a slider filled as far as its value, or a choice whole
+ *  with the game's arrows. */
+function drawRow(d: Draw, o: Option, v: number, x: number, y: number): void {
+  d.image(art("row"), { x, y, w: ROW_W, h: ROW_H, fit: "fill" });
+  const f = { x: x + FILL.x, y: y + FILL.y, w: FILL.w, h: FILL.h };
+  if (isSwitch(o)) {
+    d.image(art("half"), { x: v === o.steps[0] ? f.x : f.x + f.w / 2, y: f.y, w: f.w / 2, h: f.h, fit: "fill" });
+    return;
+  }
+  if (o.kind === "slider") {
+    const g = { ...f, y: f.y + 4, w: GAUGE_W, h: f.h - 8 };
+    d.rect({ ...g, fill: "#3b3321" });
+    d.clip({ ...g, w: Math.max(5, g.w * share(o, v)) }, (k) => k.image(art("value"), { ...g, fit: "fill" }));
+    return;
+  }
+  d.image(art("value"), { ...f, fit: "fill" });
+  const cy = f.y + f.h / 2;
+  for (const [ax, dir] of [[f.x + 9, -1], [f.x + f.w - 9, 1]] as const) {
+    d.path({ points: [[ax, cy], [ax - dir * 7, cy - 7], [ax - dir * 7, cy + 7]], closed: true, fill: INK });
+  }
+}
+
+/** The game's separator: a thin rule with its knot in the middle and a dot at each end. */
+function knot(d: Draw, cx: number, cy: number, w: number, color: Color): void {
+  for (const dir of [-1, 1]) {
+    d.line({ x1: cx + dir * 62, y1: cy, x2: cx + dir * (w / 2 - 8), y2: cy, color, lineWidth: 1.5 });
+    d.circle({ x: cx + dir * w / 2, y: cy, r: 2, fill: color });
+  }
+  d.image("uiTexture:OptionSeparateMark_00", { x: cx - 62, y: cy - 17, w: 124, h: 34, fit: "contain", tint: color });
 }
 
 // ---- the prompts ----
 
 function Hint(p: { device: PadDevice; keys: Keys; bs: readonly Btn[]; label: string }): UiNode {
   return h(Box, { style: s.hint },
+    h(Shaded, { style: s.hintText, text: p.label }),
     ...p.bs.map((b) => h(Glyph, { key: b, device: p.device, b, keys: p.keys })),
-    h(Text, { style: s.hintText }, p.label),
   );
 }
 
@@ -275,23 +319,25 @@ export function ControlsBar(p: { device: PadDevice; keys: Keys; panel: boolean; 
     ? [hint(["ls"], "Move"), hint(["rs"], "Look"), hint(["zl", "zr"], "Height"), hint(["a"], "Take Photo"),
       hint(["x"], "Hide Menu"), hint(["y"], "Reset"), hint(["b"], "Exit")]
     : [hint(["a"], "Take Photo"), hint(["x"], "Show Menu"), hint(["b"], "Exit")];
-  return h(Box, { style: s.bar }, ...items);
+  return h(Box, { style: s.bar }, h(Image, { style: s.fill, src: art("bar"), fit: "fill" }), ...items);
 }
 
 // ---- messages ----
 
 export function Toast(p: { text: string; icon?: IconName }): UiNode {
   return h(Box, { style: s.toast },
+    h(Image, { style: s.fill, src: art("box"), fit: "fill" }),
     p.icon ? h(Icon, { name: p.icon, style: s.toastIcon }) : null,
-    h(Text, { style: s.toastText }, p.text),
+    h(Shaded, { style: s.toastText, text: p.text }),
   );
 }
 
 export function Splash(): UiNode {
   return h(Box, { style: s.splash },
-    h(Text, { style: s.splashTitle }, "PHOTO MODE"),
-    h(Box, { style: s.splashRule }),
-    h(Text, { style: s.splashSub }, "CAPTURE YOUR LEGEND"),
+    h(Image, { style: s.fill, src: art("title"), fit: "fill" }),
+    h(Shaded, { style: s.splashTitle, text: "Photo Mode" }),
+    h(Canvas, { style: { size: { width: 560, height: 36 } }, onDraw: (d: Draw) => knot(d, 280, 18, 540, GOLD) }),
+    h(Shaded, { style: s.splashSub, text: "Capture Your Legend" }),
   );
 }
 

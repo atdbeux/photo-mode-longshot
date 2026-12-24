@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.0
+
+- **A new look, in the manner of the game's own menus**: a parchment header with the tabs, a wooden panel, the game's
+  own lettering, orange values and the white frame round the chosen one. The button prompts, messages and title match.
+- Larger text with a soft shadow, and a slider's number beside its bar, always on a dark ground.
+- A setting with two choices shows both side by side.
+
 ## 1.17.0
 
 - **Control Link** (Camera tab): walk Link into place while the camera stays where you left it. The world runs and the
