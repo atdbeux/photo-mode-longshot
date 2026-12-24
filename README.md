@@ -146,14 +146,8 @@ page (F1 → Mods → Photo Mode).
 
 ### L3 + R3 also opens Longshot's Progress window. What do I do?
 
-Longshot recently gave its own **Progress** window the same shortcut, L3 + R3. Change Longshot's shortcut to something
-else, and L3 + R3 is Photo Mode's alone again:
-
-1. In game, press **F1**, go to **Gameplay** and scroll down to **Progress**.
-2. In **Open the Progress window**, select the second box (the controller's) and press another button, such as the
-   touchpad.
-
-The Progress window still opens with **F2** on the keyboard.
+Longshot recently gave its own **Progress** window the same shortcut, L3 + R3. To fix it, change Longshot's shortcut to
+whatever you like: press **F1** in game and go to **Gameplay → Progress → Open the Progress window**.
 
 ## Gallery
 
