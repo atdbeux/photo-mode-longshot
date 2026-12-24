@@ -5,12 +5,13 @@
 // gfx.screenshot; actors.pose and setPose turn heads and eyes to the lens (look.ts).
 
 import camera from "longshot/camera";
-import { type CameraOverride, type Effect, type GamePause, type Handle, type PadDevice, type Subscription, type Vec3 } from "longshot";
+import { has, type CameraOverride, type Effect, type Handle, type PadButton, type PadDevice, type Subscription, type Vec3 } from "longshot";
 import { mapLoading, pause, state as gameState, update } from "longshot/game";
 import gfx from "longshot/gfx";
 import input from "longshot/input";
 import log from "longshot/log";
 import { hideGameHud, mount, h, type IconName, type Mounted } from "longshot/ui";
+import * as cutscene from "./cutscene.ts";
 import * as look from "./look.ts";
 import {
   ASPECTS, TABS, defaults, focalOf, fovOf, ratioOf, step, visibleOptions, type Values,
@@ -31,7 +32,7 @@ const openKey = input.action("photo_mode");
 
 let open = false;
 let view: CameraOverride | null = null;
-let frozen: GamePause | null = null;
+let frozen: cutscene.Hold | null = null; // the game's pause, or a cutscene held still by the add-on
 let hud: Handle | null = null;
 let padFilter: Subscription | null = null;
 let grade: Effect | null = null;
@@ -57,6 +58,10 @@ let pos: Vec3 = { x: 0, y: 0, z: 0 };
 let yaw = 0;
 let pitch = 0;
 let flash = 0;
+let ownFocal = 0; // in a cutscene: the focal length nearest its own lens, which it keeps until another is chosen; else 0
+let lensTold = false; // told that a cutscene's lens needs the add-on
+let control = false; // Link has the controller; the camera stays where it is
+let handing = false; // the button that gave it to him is still down: he does not get that press
 let waitRelease = true; // the buttons that opened it are let go before anything else counts
 let resetHeld = 0;
 
@@ -210,24 +215,57 @@ function applyCamera() {
   } catch (e) {
     log.warn(`lens: ${e}`);
   }
+  // (a cutscene keeps its own lens over an override's)
+  if (ownFocal === 0) return;
+  const changed = values.focal !== ownFocal;
+  cutscene.lens(changed ? fovOf(values.focal) : 0);
+  if (changed && !lensTold && !cutscene.available()) {
+    lensTold = true;
+    toast("In cutscenes, Focal Length needs the Cutscene Freeze add-on", "warning");
+  }
+}
+
+/** Opened in a cutscene: Focal Length starts at the cutscene's own lens. */
+function startAtItsLens() {
+  ownFocal = values.focal;
+  lensTold = false;
+  cutscene.gameLens().then((fov) => {
+    if (!open || ownFocal === 0 || fov === null || values.focal !== ownFocal) return;
+    ownFocal = values.focal = focalOf(fov);
+    applyEffects();
+    render();
+  });
 }
 
 function applyTime() {
   if (!open) return;
-  if (values.time === 0 && !frozen && thawUntil === 0) {
+  if (values.time === 0 && !frozen && thawUntil === 0 && !control) {
+    if (gameState().mode === "movie" && cutscene.available()) {
+      frozen = cutscene.hold(() => {
+        frozen = null;
+        playsOn();
+        render();
+      });
+      return;
+    }
     try {
       frozen = pause();
     } catch (e) {
-      // a cutscene cannot be held still (the game refuses its pause in an event): it plays on
-      values.time = 1;
+      // (Longshot refuses a mod's pause in a cutscene)
       log.warn(`pause: ${e}`);
-      toast(gameState().mode === "movie" ? "Cutscenes can't be frozen: this one keeps playing" : "Time can't be frozen now", "warning");
+      playsOn();
     }
   } else if (values.time === 1 && (frozen || thawUntil)) {
     frozen?.release();
     frozen = null;
     thawUntil = 0;
   }
+}
+
+/** Time could not be frozen: it plays on, and the panel says so. */
+function playsOn() {
+  values.time = 1;
+  toast(gameState().mode === "movie" ? "Cutscenes can't be frozen: this one keeps playing" : "Time can't be frozen now", "warning");
 }
 
 function applyLook() {
@@ -242,6 +280,7 @@ function applyAll() {
   applyCamera();
   applyEffects();
   applyTime();
+  if (values.control === 1 && !control) giveControl();
 }
 
 /** A frozen world takes no pose or face: let it run a moment, then hold it again (it keeps what it took). */
@@ -254,12 +293,71 @@ function thaw(seconds: number) {
   thawUntil = Math.max(thawUntil, clock + seconds);
 }
 
+// ---- Link in the player's hands ----
+
+const BUTTONS: readonly PadButton[] = ["a", "b", "x", "y", "l", "r", "zl", "zr", "plus", "minus", "ls", "rs",
+  "dpadLeft", "dpadUp", "dpadRight", "dpadDown"];
+
+/** Takes the view anew at the camera's place. `drive`: the left stick walks Link by what this view shows. */
+function takeView(drive: boolean) {
+  view?.release();
+  view = null;
+  const rig = { attach: "world", look: "target" } as const;
+  view = camera.override(drive && has("camera.override.drivePlayerFacing") ? { ...rig, drivePlayerFacing: true } : rig);
+  const f = forward();
+  view.setPosition(pos);
+  view.setTarget({ x: pos.x + f.x, y: pos.y + f.y, z: pos.z + f.z });
+  applyCamera();
+}
+
+function hideHud() {
+  try {
+    hud = hideGameHud();
+  } catch (e) {
+    log.warn(`hud: ${e}`);
+  }
+}
+
+/** The world runs and Link has the controller, with the game's own HUD (he may talk to someone); the camera waits. */
+function giveControl() {
+  control = handing = true;
+  vel.fwd = vel.side = vel.up = vel.yaw = vel.pitch = 0;
+  frozen?.release();
+  frozen = null;
+  thawUntil = 0;
+  hud?.release();
+  hud = null;
+  retake(true);
+}
+
+/** Back to the camera, where it was; the world is held again if it was. */
+function takeControl() {
+  control = handing = false;
+  values.control = 0;
+  waitRelease = true;
+  hideHud();
+  if (!retake(false)) return;
+  applyTime();
+  render();
+}
+
+function retake(drive: boolean): boolean {
+  try {
+    takeView(drive);
+    return true;
+  } catch (e) {
+    log.warn(`override: ${e}`);
+    leave();
+    return false;
+  }
+}
+
 // ---- screens ----
 
 function render() {
   if (!open) return;
   const k = {};
-  if (menuShown) {
+  if (menuShown && !control) {
     const panel = h(Panel, { tab, row, values, frozen: !!frozen || thawUntil > 0, device, keys: k });
     if (panelUi?.isMounted) panelUi.update(panel);
     else panelUi = mount(panel, { surface: "hud", region: "left", id: "photo-panel", margin: 56, hideWithGame: false });
@@ -267,14 +365,14 @@ function render() {
     panelUi.unmount();
     panelUi = null;
   }
-  const barKey = `${device}:${menuShown}`;
+  const barKey = `${device}:${menuShown}:${control}`;
   if (barKey !== barDrawn || !barUi?.isMounted) {
     barDrawn = barKey;
-    const bar = h(ControlsBar, { device, keys: k, panel: menuShown });
+    const bar = h(ControlsBar, { device, keys: k, panel: menuShown, control });
     if (barUi?.isMounted) barUi.update(bar);
     else barUi = mount(bar, { surface: "hud", region: "bottom-right", id: "photo-controls", margin: 40, hideWithGame: false });
   }
-  if (values.dof === 1) {
+  if (values.dof === 1 && !control) {
     const focusKey = `${values.focusMode}`;
     if (focusKey !== focusDrawn || !focusUi?.isMounted) {
       focusDrawn = focusKey;
@@ -326,13 +424,16 @@ function enter() {
   vel.fwd = vel.side = vel.up = vel.yaw = vel.pitch = 0;
   lookFrom(pos, cam.target);
   values.focal = focalOf(cam.fov ?? 50);
+  ownFocal = 0;
+  if (mode === "movie") startAtItsLens();
   values.time = 0; // always opens frozen
-  padFilter = input.pad.intercept((draft) => draft.cancel());
-  try {
-    hud = hideGameHud();
-  } catch (e) {
-    log.warn(`hud: ${e}`);
-  }
+  values.control = 0;
+  values.playing = mode === "play" ? 1 : 0;
+  padFilter = input.pad.intercept((draft) => {
+    if (handing && !BUTTONS.some((name) => draft.buttons[name])) handing = false;
+    if (!control || handing) draft.cancel();
+  });
+  hideHud();
   tab = 0;
   row = 0;
   menuShown = true;
@@ -345,11 +446,15 @@ function enter() {
 function leave() {
   shooting = false;
   open = false;
+  control = handing = false;
+  values.control = 0;
   view?.release();
   view = null;
   frozen?.release();
   frozen = null;
   thawUntil = 0;
+  cutscene.lens(0);
+  ownFocal = 0;
   look.releaseAll();
   values.look = 0;
   hud?.release();
@@ -375,7 +480,11 @@ function leave() {
 
 openKey.pressed.on(() => {
   if (shooting) return;
-  if (open) leave();
+  cutscene.find();
+  if (control) {
+    // (not over the pause menu)
+    if (gameState().mode === "play") takeControl();
+  } else if (open) leave();
   else enter();
 });
 
@@ -442,9 +551,19 @@ function resetAll() {
   toast("All settings reset", "arrow-left");
 }
 
+cutscene.find();
+
 update.on(({ dt }) => {
   clock += dt;
   if (!open || !view) return;
+  cutscene.step(dt);
+  const mode = gameState().mode;
+  if (control && mode !== "play" && mode !== "paused") {
+    // a cutscene, or Link left: the game has its own view of it
+    leave();
+    if (mode === "movie") toast("Photo Mode closed: a cutscene began", "info");
+    return;
+  }
   if (dof && dofCheckAt > 0 && clock >= dofCheckAt) {
     dofCheckAt = 0;
     const info = dof.info();
@@ -456,6 +575,12 @@ update.on(({ dt }) => {
   const pad = input.pad.state();
   const b = pad.buttons;
   let dirty = false;
+  // (a mod's own pause leaves `playing` as it was)
+  const playing = mode === "play" ? 1 : mode === "movie" ? 0 : values.playing;
+  if (playing !== values.playing) {
+    values.playing = playing;
+    dirty = true;
+  }
 
   // a moment's thaw over: hold the world again
   if (thawUntil > 0 && clock >= thawUntil) {
@@ -473,6 +598,21 @@ update.on(({ dt }) => {
   if (pad.device !== "keyboard" && pad.device !== device) {
     device = pad.device;
     dirty = true;
+  }
+
+  // the shutter's flash
+  if (grade && flash > 0) {
+    flash = Math.max(0, flash - dt * 3.2);
+    try {
+      grade.set({ flash });
+    } catch {
+      // (the next frame tries again)
+    }
+  }
+
+  if (control) {
+    if (dirty) render();
+    return;
   }
 
   // the buttons that opened Photo Mode are let go first
@@ -541,16 +681,6 @@ update.on(({ dt }) => {
   };
   view.setPosition(pos);
   view.setTarget({ x: pos.x + f.x, y: pos.y + f.y, z: pos.z + f.z });
-
-  // the shutter's flash
-  if (grade && flash > 0) {
-    flash = Math.max(0, flash - dt * 3.2);
-    try {
-      grade.set({ flash });
-    } catch {
-      // (the next frame tries again)
-    }
-  }
 
   if (dirty) render();
 });

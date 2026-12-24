@@ -111,6 +111,8 @@ export const TABS: readonly Tab[] = [
         ["Frozen", "Animated"]),
       choice("look", "Look at Camera", "Those close to the camera look into the lens. Head & Eyes turns their heads and eyes; Eyes Only moves just their eyes.",
         ["Off", "Head & Eyes", "Eyes Only"]),
+      choice("control", "Control Link", "Walk Link into place while the camera stays where it is. L3 + R3 brings you back to the camera.",
+        ["Off", "On"], 0, (v) => v.playing === 1),
     ],
   },
   {
@@ -198,7 +200,7 @@ export function share(o: Option, value: number): number {
 
 /** The vertical field of view of a focal length on a 35 mm frame (24 mm high). */
 export function fovOf(focalMM: number): number {
-  return (2 * Math.atan(12 / focalMM) * 180) / Math.PI;
+  return Math.max(5, (2 * Math.atan(12 / focalMM) * 180) / Math.PI); // (5 degrees: the narrowest Longshot takes)
 }
 
 /** The focal length nearest a vertical field of view. */

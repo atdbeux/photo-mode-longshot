@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.17.0
+
+- **Control Link** (Camera tab): walk Link into place while the camera stays where you left it. The world runs and the
+  game's own HUD is back meanwhile; L3 + R3 returns to the camera and freezes the moment again. Not in cutscenes, and one
+  that begins while you control him closes Photo Mode.
+
+## 1.16.0
+
+- **Focal Length in cutscenes**, with the *Cutscene Freeze* add-on 1.1.0. A cutscene opens with its own lens and keeps it
+  until you choose another. Depth of Field follows the lens, so longer ones blur more there too.
+- Focal Length 300 mm goes as narrow as Longshot allows (5 degrees); before, it changed nothing.
+
+## 1.15.0
+
+- **Cutscenes can be held still** with an optional add-on, *Photo Mode: Cutscene Freeze*. It is a mod of its own because
+  it needs an unsafe permission and a rebuild of the game. Without it, nothing changes: a cutscene keeps playing.
+
 ## 1.14.1
 
 Look at Camera:

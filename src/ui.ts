@@ -267,11 +267,11 @@ function Hint(p: { device: PadDevice; keys: Keys; bs: readonly Btn[]; label: str
   );
 }
 
-export function ControlsBar(p: { device: PadDevice; keys: Keys; panel: boolean }): UiNode {
+export function ControlsBar(p: { device: PadDevice; keys: Keys; panel: boolean; control: boolean }): UiNode {
   const kb = p.device === "keyboard";
   const k: Keys = kb ? { ...p.keys, ls: "WASD", rs: "Mouse" } : p.keys;
   const hint = (bs: readonly Btn[], label: string) => h(Hint, { key: label, device: p.device, keys: k, bs, label });
-  const items: UiNode[] = p.panel
+  const items: UiNode[] = p.control ? [hint(["ls", "rs"], "Back to Camera")] : p.panel
     ? [hint(["ls"], "Move"), hint(["rs"], "Look"), hint(["zl", "zr"], "Height"), hint(["a"], "Take Photo"),
       hint(["x"], "Hide Menu"), hint(["y"], "Reset"), hint(["b"], "Exit")]
     : [hint(["a"], "Take Photo"), hint(["x"], "Show Menu"), hint(["b"], "Exit")];

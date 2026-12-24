@@ -114,6 +114,147 @@ export default {
     assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
   },
 
+  "a cutscene is held still with the Cutscene Freeze add-on, and let go on exit": async (game, assert) => {
+    const addOn = game.fakeMod("photomode/cutscene-freeze", {
+      version: "1.0.0",
+      exports: { hold: () => true, letGo: () => {}, lens: () => true, gameLens: () => 0 },
+    });
+    const count = (name: string) => addOn.calls.filter((c) => c.name === name).length;
+    await inPlay(game);
+    game.setState({ mode: "movie" });
+    await game.frames(2);
+    await openPhotoMode(game);
+    await game.frames(90);
+    assert.match(game.ui.text(), /Time\s+Frozen/);
+    assert.ok(count("hold") >= 4, `asked again and again: ${count("hold")}`);
+    assert.equal(count("letGo"), 0);
+    await tap(game, "b");
+    await game.frames(5);
+    const asked = count("hold");
+    assert.equal(count("letGo"), 1, "let go");
+    await game.frames(60);
+    assert.equal(count("hold"), asked, "not asked for any more");
+    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
+  },
+
+  "an add-on that cannot hold the cutscene leaves it playing, and says so": async (game, assert) => {
+    game.fakeMod("photomode/cutscene-freeze", { version: "1.0.0", exports: { hold: () => false, letGo: () => {}, lens: () => true, gameLens: () => 0 } });
+    await inPlay(game);
+    game.setState({ mode: "movie" });
+    await game.frames(2);
+    await openPhotoMode(game);
+    await game.frames(20);
+    assert.match(game.ui.text(), /Time\s+Animated/);
+    assert.match(game.ui.text(), /Cutscenes can't be frozen/);
+    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
+  },
+
+  "a held cutscene: its own lens at first, then Focal Length, depth of field and tilt-shift": async (game, assert) => {
+    const addOn = game.fakeMod("photomode/cutscene-freeze", {
+      version: "1.1.0",
+      // (50 mm)
+      exports: { hold: () => true, letGo: () => {}, lens: () => true, gameLens: () => 27 },
+    });
+    const lenses = () => addOn.calls.filter((c) => c.name === "lens").map((c) => c.args[0] as number);
+    await inPlay(game);
+    game.setState({ mode: "movie" });
+    await game.frames(2);
+    await openPhotoMode(game);
+    await game.frames(30);
+    assert.match(game.ui.text(), /Focal Length\s+50 mm/, "it starts at the cutscene's lens");
+    assert.deepEqual(lenses(), [], "which is left alone");
+    await tap(game, "dpadRight");
+    await game.frames(2);
+    assert.match(game.ui.text(), /Focal Length\s+60 mm/);
+    assert.ok(Math.abs(lenses()[0]! - 22.62) < 0.01, `60 mm: ${lenses()[0]}`);
+    await game.frames(60);
+    assert.ok(lenses().length >= 4, "asked again and again");
+    await tap(game, "dpadLeft");
+    await game.frames(2);
+    assert.equal(lenses().at(-1), 0, "back at its own: the cutscene's lens exactly");
+    await tap(game, "dpadRight");
+    await tap(game, "r");
+    await tap(game, "dpadRight");
+    assert.match(game.ui.text(), /Depth of Field\s+On/);
+    const dof = game.gfx.effects.find((e) => e.shader.includes("dof"));
+    assert.equal(dof?.params.focalMM?.[0], 60, "it blurs as the lens in use");
+    for (let i = 0; i < 4; i++) await tap(game, "dpadDown");
+    while (!/Tilt-Shift\s+On/.test(game.ui.text())) {
+      await tap(game, "dpadUp");
+      await tap(game, "dpadRight");
+      if (game.gfx.effects.some((e) => e.shader.includes("tiltshift"))) break;
+    }
+    assert.ok(game.gfx.effects.some((e) => e.shader.includes("tiltshift")));
+    await tap(game, "b");
+    await game.frames(3);
+    assert.equal(lenses().at(-1), 0, "given back on exit");
+    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
+  },
+
+  "Control Link: he walks while the camera stays, and L3 + R3 brings the camera back": async (game, assert) => {
+    await inPlay(game);
+    await openPhotoMode(game);
+    // the camera is flown a little first
+    game.input.setPad({ left: { x: 0.8, y: 0 } });
+    await game.frames(20);
+    game.input.setPad({ left: { x: 0, y: 0 } });
+    await game.frames(60);
+    const at = { ...game.camera.view!.position };
+    for (let i = 0; i < 5; i++) await tap(game, "dpadDown");
+    assert.match(game.ui.text(), /Control Link\s+Off/);
+    game.input.setPad({ buttons: { dpadRight: true } });
+    await game.frames(3);
+    assert.equal(game.state().mode, "play", "the world runs");
+    assert.equal(game.input.gameReads.buttons.dpadRight, false, "the press that chose it is not Link's");
+    game.input.setPad({ buttons: { dpadRight: false } });
+    await game.frames(2);
+    game.input.setPad({ buttons: { a: true }, left: { x: 0, y: 1 } });
+    await game.frames(30);
+    assert.equal(game.input.gameReads.buttons.a, true, "A is Link's");
+    assert.ok(game.input.gameReads.left.y > 0.9, "and the stick");
+    assert.equal(game.camera.view!.overridden, true);
+    for (const k of ["x", "y", "z"] as const) assert.ok(Math.abs(game.camera.view!.position[k] - at[k]) < 1e-3, `the camera stays: ${k}`);
+    assert.doesNotMatch(game.ui.text(), /Focal Length/, "no menu");
+    assert.match(game.ui.text(), /Back to Camera/);
+    game.input.setPad({ buttons: { a: false }, left: { x: 0, y: 0 } });
+    await openPhotoMode(game); // (L3 + R3)
+    assert.equal(game.state().mode, "paused", "frozen again");
+    assert.match(game.ui.text(), /Control Link\s+Off/);
+    for (const k of ["x", "y", "z"] as const) assert.ok(Math.abs(game.camera.view!.position[k] - at[k]) < 1e-3, `where it was: ${k}`);
+    game.input.setPad({ buttons: { a: true } });
+    await game.frames(2);
+    assert.equal(game.input.gameReads.buttons.a, false, "A takes the photo again");
+    game.input.setPad({ buttons: { a: false } });
+    await game.frames(30);
+    await tap(game, "b");
+    await game.frames(2);
+    assert.equal(game.camera.view!.overridden, false);
+    assert.equal(game.state().mode, "play");
+    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
+  },
+
+  "Control Link is not there in a cutscene, and one that begins meanwhile closes Photo Mode": async (game, assert) => {
+    await inPlay(game);
+    game.setState({ mode: "movie" });
+    await game.frames(2);
+    await openPhotoMode(game);
+    assert.match(game.ui.text(), /Look at Camera/);
+    assert.doesNotMatch(game.ui.text(), /Control Link/);
+    await tap(game, "b");
+    game.setState({ mode: "play" });
+    await game.frames(3);
+    await openPhotoMode(game);
+    for (let i = 0; i < 5; i++) await tap(game, "dpadDown");
+    await tap(game, "dpadRight");
+    await game.frames(5);
+    assert.match(game.ui.text(), /Back to Camera/);
+    game.setState({ mode: "movie" });
+    await game.frames(3);
+    assert.equal(game.camera.view!.overridden, false, "the cutscene has its own view");
+    assert.doesNotMatch(game.ui.text(), /Back to Camera/);
+    assert.equal(game.faults.length, 0, `no faults: ${JSON.stringify(game.faults)}`);
+  },
+
   "Tilt-Shift (Lens tab) adds its effect, with its band and blur": async (game, assert) => {
     await inPlay(game);
     await openPhotoMode(game);

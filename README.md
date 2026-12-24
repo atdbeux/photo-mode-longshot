@@ -20,7 +20,7 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 
 | Tab | Settings |
 |---|---|
-| **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only) |
+| **Camera** | Focal Length (12–300 mm), Tilt (Dutch angle), Camera Speed, Time (Frozen / Animated), Look at Camera (Off, Head & Eyes, Eyes Only), Control Link |
 | **Lens** | Depth of Field from the scene's real depth, Focus (Auto or Manual), Focus Distance, Aperture (f/1.2–f/22), Tilt-Shift (Sharp Band, Blur) |
 | **Film** | 15 film looks, Film Strength, Exposure, Contrast, Saturation, Temperature, Vignette, Chromatic Aberration, Diffusion |
 | **Frame** | Aspect Ratio (Screen, 16:9, 21:9, 32:9, 3:2, 4:3, 1:1, 4:5, 9:16), Border, Composition Guide |
@@ -34,12 +34,15 @@ A console-style Photo Mode for **Longshot**, the native PC recompilation of *The
 - **Look at Camera** turns those within 2 metres of the camera to look into the lens, gently. *Head & Eyes* turns their
   heads as far as a neck turns and their eyes the rest of the way; *Eyes Only* moves just their eyes, for a sideways
   glance. With time frozen, the world runs for a moment so they can turn, then it is held again.
+- **Control Link** lets you walk Link into place while the camera stays where you left it; L3 + R3 goes back to the
+  camera. Not in cutscenes.
 - **A free camera** that flies anywhere, through walls and the ground. The sticks have a dead zone and a gentle curve,
   so small corrections are precise and never jerky.
 - **Exact aspect ratios and borders**: Fine White, Gallery Black, Instant Film, Gold Line, Cinema Film.
 - **Opens with the world frozen**, every time. Your settings last until you close the game.
-- **Works in cutscenes** too: the game's HUD and text boxes are hidden. A cutscene cannot be frozen, so it keeps
-  playing while you frame it.
+- **Works in cutscenes** too: the game's HUD and text boxes are hidden. A cutscene keeps playing while you
+  frame it; with the optional **Cutscene Freeze** add-on (a separate mod) it is held still and
+  Focal Length works there too.
 - The on-screen prompts show **your own controller's buttons** (PlayStation, Xbox or Nintendo).
 
 The film look, vignette and border are in the photo. The menu, the prompts, the focus point and the composition guide
