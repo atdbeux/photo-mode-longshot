@@ -142,6 +142,18 @@ Photo Developer looks there too and puts every photo in the folder above.
 The buttons sit in the same places on PlayStation and Xbox controllers. The open button can be changed on the mod's
 page (F1 → Mods → Photo Mode).
 
+## Questions
+
+### L3 + R3 also opens Longshot's Progress window. What do I do?
+
+Longshot recently gave its own **Progress** window the same shortcut, L3 + R3. Change Longshot's shortcut to something
+else, and L3 + R3 is Photo Mode's alone again:
+
+1. In game, press **F1** and go to **Mods → Progress**.
+2. In **Open the Progress window**, choose another controller shortcut.
+
+The Progress window still opens with **F2** on the keyboard.
+
 ## Gallery
 
 <p align="center">
