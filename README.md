@@ -149,7 +149,7 @@ page (F1 → Mods → Photo Mode).
 Longshot recently gave its own **Progress** window the same shortcut, L3 + R3. Change Longshot's shortcut to something
 else, and L3 + R3 is Photo Mode's alone again:
 
-1. In game, press **F1** and go to **Mods → Progress**.
+1. In game, press **F1**, go to **Mods**, open the **Built-in** section below your mods and choose **Progress**.
 2. In **Open the Progress window**, choose another controller shortcut.
 
 The Progress window still opens with **F2** on the keyboard.
